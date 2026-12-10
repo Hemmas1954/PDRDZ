@@ -1,9 +1,10 @@
-const CACHE_NAME = 'apdz-mobile-v1';
+const CACHE_NAME = 'apdz-mobile-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './ops.js',
   './manifest.json',
   './icon.svg'
 ];

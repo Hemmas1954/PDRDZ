@@ -139,11 +139,59 @@
   }
 
   // --- Crypto (PBKDF2-SHA256 + Gzip + AES-256-GCM) ---
+  function u8ToB64(u8) {
+    let bin = '';
+    const CHUNK = 0x8000;
+    for (let i = 0; i < u8.length; i += CHUNK) {
+      bin += String.fromCharCode.apply(null, u8.subarray(i, i + CHUNK));
+    }
+    return btoa(bin);
+  }
+
   function b64ToU8(b64) {
     const bin = atob(b64);
     const out = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
     return out;
+  }
+
+  async function compressBytes(u8) {
+    if (typeof CompressionStream !== 'function') return { bytes: u8, cmp: 'none' };
+    try {
+      const cs = new CompressionStream('gzip');
+      const w = cs.writable.getWriter();
+      w.write(u8);
+      w.close();
+      const ab = await new Response(cs.readable).arrayBuffer();
+      return { bytes: new Uint8Array(ab), cmp: 'gzip' };
+    } catch {
+      return { bytes: u8, cmp: 'none' };
+    }
+  }
+
+  async function encryptEnvelope(obj, passphrase) {
+    if (!passphrase || String(passphrase).length < 4) {
+      throw new Error(L('أدخل كلمة سر التشفير أولاً', 'Mot de passe de chiffrement requis'));
+    }
+    const rawU8 = new TextEncoder().encode(JSON.stringify(obj));
+    const { bytes: payloadU8, cmp } = await compressBytes(rawU8);
+    const iter = 120000;
+    const salt = new Uint8Array(16);
+    const iv = new Uint8Array(12);
+    crypto.getRandomValues(salt);
+    crypto.getRandomValues(iv);
+    const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(passphrase)), { name: 'PBKDF2' }, false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    const ctAb = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, payloadU8);
+    return {
+      v: 1,
+      alg: 'PBKDF2-SHA256/AES-256-GCM',
+      cmp,
+      iter,
+      salt: u8ToB64(salt),
+      iv: u8ToB64(iv),
+      ct: u8ToB64(new Uint8Array(ctAb))
+    };
   }
 
   function fromB64Url(s) {
@@ -252,6 +300,9 @@
       STATE.offlineCached = false;
       cacheEncryptedEnvelope(row);
       saveCfg();
+      if (window.QT_MOB_OPS && typeof window.QT_MOB_OPS.syncWithCloud === 'function') {
+        await window.QT_MOB_OPS.syncWithCloud(snap, { silent: silentError });
+      }
       return snap;
     } catch (err) {
       const isBadPass = err && (err.name === 'OperationError' || /decrypt/i.test(err.message || ''));
@@ -314,7 +365,18 @@
              </div>`
           : ''
       }
-    `);
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px dashed var(--border);">
+        <button type="button" class="m-btn m-btn-accent m-btn-sm" style="flex:1;" id="ms-p-sale">+ ${esc(L('بيع القطعة', 'Vendre'))}</button>
+        <button type="button" class="m-btn m-btn-primary m-btn-sm" style="flex:1;" id="ms-p-pur">+ ${esc(L('شراء / تزويد', 'Acheter'))}</button>
+        <button type="button" class="m-btn m-btn-sec m-btn-sm" id="ms-p-dem">+ ${esc(L('طلب ناقص', 'Demande'))}</button>
+      </div>
+    `, () => {
+      const ops = window.QT_MOB_OPS;
+      if (!ops) return;
+      document.getElementById('ms-p-sale').onclick = () => ops.openOpComposer('sale', { product: p });
+      document.getElementById('ms-p-pur').onclick = () => ops.openOpComposer('purchase', { product: p });
+      document.getElementById('ms-p-dem').onclick = () => ops.openOpComposer('demand', { partName: p.name, partRef: p.ref });
+    });
   }
 
   function openShipmentSheet(sh) {
@@ -365,6 +427,12 @@
              </div>`
           : ''
       }
+      <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px dashed var(--border);">
+        <button type="button" class="m-btn m-btn-accent m-btn-sm" style="flex:1;" id="ms-c-sale">+ ${esc(L('بيع جديد', 'Vente'))}</button>
+        <button type="button" class="m-btn m-btn-primary m-btn-sm" style="flex:1;" id="ms-c-pay">+ ${esc(L('قبض مال', 'Encaisser'))}</button>
+        <button type="button" class="m-btn m-btn-sec m-btn-sm" id="ms-c-ret">+ ${esc(L('إرجاع', 'Retour'))}</button>
+        <button type="button" class="m-btn m-btn-sec m-btn-sm" id="ms-c-agr">+ ${esc(L('اتفاق', 'Accord'))}</button>
+      </div>
       <div style="font-size:12.5px;font-weight:700;color:var(--navy);margin-top:4px;">${esc(L('آخر الفواتير', 'Dernières factures'))}</div>
       <div class="m-list">
         ${relSales.length ? relSales.map((s) => `
@@ -380,12 +448,42 @@
           </button>`).join('') : `<div style="color:var(--muted);font-size:12.5px;">${esc(L('لا توجد فواتير مسجلة', 'Aucune facture'))}</div>`}
       </div>
     `, () => {
+      const ops = window.QT_MOB_OPS;
+      if (ops) {
+        document.getElementById('ms-c-sale').onclick = () => ops.openOpComposer('sale', { customer: c });
+        document.getElementById('ms-c-pay').onclick = () => ops.openOpComposer('payment', { customer: c });
+        document.getElementById('ms-c-ret').onclick = () => ops.openOpComposer('return', { customer: c });
+        document.getElementById('ms-c-agr').onclick = () => ops.openOpComposer('agreement', { customer: c });
+      }
       document.querySelectorAll('#m-sheet-body [data-msale]').forEach((b) => {
         b.onclick = () => {
           const sl = (snap.sales || []).find((x) => x.id === b.dataset.msale);
           if (sl) openSaleSheet(sl);
         };
       });
+    });
+  }
+
+  function openSupplierSheet(sp) {
+    if (!sp) return;
+    const cleanPhone = String(sp.phone || '').replace(/\D+/g, '');
+    const waPhone = cleanPhone.startsWith('0') ? `213${cleanPhone.slice(1)}` : cleanPhone;
+    openSheet(dn(sp.name), `
+      <div class="m-kv">
+        <div class="m-kv-row"><span>${esc(L('المستحق للمورد', 'Solde dû au fournisseur'))}</span><strong style="color:${sp.bal > 0 ? 'var(--red)' : 'var(--green)'};font-size:15px;">${fmtDA(sp.bal)}</strong></div>
+        <div class="m-kv-row"><span>${esc(L('إجمالي التزويد', 'Total achats'))}</span><span>${fmtDA(sp.tot)} (<span class="num">${sp.cnt}</span>)</span></div>
+        ${sp.note ? `<div class="m-kv-row"><span>${esc(L('ملاحظة', 'Note'))}</span><span>${esc(dn(sp.note))}</span></div>` : ''}
+      </div>
+      ${sp.phone ? `<div style="display:flex;gap:8px;"><a class="m-btn m-btn-primary" style="flex:1;" href="tel:${esc(sp.phone)}">${esc(L('اتصال', 'Appeler'))}</a>${waPhone ? `<a class="m-btn m-btn-sec" style="flex:1;" href="https://wa.me/${esc(waPhone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div>` : ''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;">
+        <button type="button" class="m-btn m-btn-accent" style="flex:1;" id="ms-sp-pay">+ ${esc(L('تسديد للمورد', 'Payer fournisseur'))}</button>
+        <button type="button" class="m-btn m-btn-primary" style="flex:1;" id="ms-sp-pur">+ ${esc(L('شراء / تزويد منه', 'Nouvel achat'))}</button>
+      </div>
+    `, () => {
+      const ops = window.QT_MOB_OPS;
+      if (!ops) return;
+      document.getElementById('ms-sp-pay').onclick = () => ops.openOpComposer('sup_pay', { supplier: sp });
+      document.getElementById('ms-sp-pur').onclick = () => ops.openOpComposer('purchase', { supplier: sp });
     });
   }
 
@@ -430,6 +528,11 @@
 
     const hasSnap = Boolean(STATE.snap);
     document.getElementById('m-nav').classList.toggle('hidden', !hasSnap);
+    const fabEl = document.getElementById('m-fab');
+    if (fabEl) {
+      fabEl.classList.toggle('hidden', !hasSnap);
+      fabEl.setAttribute('title', L('تسجيل عملية جديدة', 'Nouvelle opération'));
+    }
     document.getElementById('m-search-wrap').classList.toggle('hidden', !hasSnap);
     document.getElementById('m-btn-refresh').classList.toggle('hidden', !hasSnap);
     document.getElementById('m-btn-eye').classList.toggle('hidden', !hasSnap);
@@ -439,12 +542,12 @@
     const subEl = document.getElementById('m-sync-sub');
     if (hasSnap && STATE.snap.shop) {
       shopEl.textContent = STATE.lang === 'fr' ? (STATE.snap.shop.nameFr || 'AutoParts DZ') : (STATE.snap.shop.nameAr || 'AutoParts DZ');
-      if (STATE.syncing) subEl.textContent = L('جاري التحديث...', 'Synchronisation...');
+      if (STATE.syncing) subEl.textContent = L('جاري المزامنة...', 'Synchronisation...');
       else if (STATE.offlineCached) subEl.textContent = `${L('نسخة محلية (بدون نت):', 'Hors-ligne :')} ${fmtDT(STATE.snap.generatedAt)}`;
       else subEl.textContent = `${L('محدّث:', 'Synchro :')} ${fmtDT(STATE.snap.generatedAt)}`;
     } else {
       shopEl.textContent = 'AutoParts DZ';
-      subEl.textContent = L('متابعة المالك عن بُعد (E2EE)', 'Suivi Propriétaire à distance (E2EE)');
+      subEl.textContent = L('إدارة المالك عن بُعد (E2EE)', 'Gestion Propriétaire à distance (E2EE)');
     }
 
     const qInp = document.getElementById('m-q');
@@ -453,7 +556,8 @@
     const tabNames = {
       pulse: ['النبض', 'Accueil'],
       stock: ['المخزون', 'Stock'],
-      ship: ['الشحن', 'Expéditions'],
+      ops: ['عملياتي', 'Ordres'],
+      ship: ['الشحن', 'Expéd.'],
       debts: ['الذمم', 'Comptes'],
       finance: ['المالية', 'Finances']
     };
@@ -461,6 +565,12 @@
       const el = document.getElementById(`mt-${k}`);
       if (el) el.textContent = L(tabNames[k][0], tabNames[k][1]);
     });
+    const bdgOps = document.getElementById('mt-ops-bdg');
+    if (bdgOps && window.QT_MOB_OPS && typeof window.QT_MOB_OPS.pendingCount === 'function') {
+      const pc = window.QT_MOB_OPS.pendingCount();
+      bdgOps.textContent = String(pc);
+      bdgOps.classList.toggle('hidden', pc === 0);
+    }
     document.querySelectorAll('.m-tab').forEach((b) => {
       b.classList.toggle('active', b.dataset.mtab === STATE.tab);
     });
@@ -473,7 +583,7 @@
       <div class="m-card" style="padding:16px;">
         <div class="m-card-head">
           <h2 class="m-card-title">${esc(L('ربط وفتح خزنة الشركة المشفرة', 'Connexion au coffre chiffré E2EE'))}</h2>
-          <span class="m-badge b-navy">Read-Only</span>
+          <span class="m-badge b-orange">E2EE 2-Way</span>
         </div>
         <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);">
           ${esc(L('أدخل كلمة سر التشفير لقراءة آخر حالة للمخزن والشحنات والديون والأرباح من أي مكان، أو افتح ملف .apdzsync محلياً.', 'Entrez votre mot de passe E2EE pour consulter stock, colis et finances en direct, ou importez un fichier .apdzsync.'))}
@@ -723,6 +833,9 @@
     root.querySelectorAll('[data-mcust]').forEach((b) => {
       b.onclick = () => openCustomerSheet((snap.customers || []).find((c) => c.id === b.dataset.mcust));
     });
+    root.querySelectorAll('[data-msup]').forEach((b) => {
+      b.onclick = () => openSupplierSheet((snap.suppliers || []).find((sp) => sp.id === b.dataset.msup));
+    });
     root.querySelectorAll('[data-msale]').forEach((b) => {
       b.onclick = () => openSaleSheet((snap.sales || []).find((s) => s.id === b.dataset.msale));
     });
@@ -739,6 +852,19 @@
     const recentShips = (snap.shipments || []).slice(0, 5);
 
     root.innerHTML = `
+      <div class="m-card" style="padding:10px 12px;background:linear-gradient(135deg,#0B1730,#162647);color:#FFFFFF;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <strong style="font-size:13px;">${esc(L('عمليات المالك الميدانية السريعة', 'Actions rapides du Patron'))}</strong>
+          <button type="button" class="m-btn m-btn-accent m-btn-sm" id="p-new-op">+ ${esc(L('تسجيل عملية', 'Nouvel ordre'))}</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="sale">${esc(L('بيع', 'Vente'))}</button>
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="payment">${esc(L('قبض مال', 'Encaiss.'))}</button>
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="purchase">${esc(L('شراء', 'Achat'))}</button>
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="agreement">${esc(L('اتفاق', 'Accord'))}</button>
+        </div>
+      </div>
+
       <div class="m-kpis">
         <div class="m-kpi orange">
           <span class="m-kpi-lbl">${esc(L('مبيعات اليوم / الشهر', 'Ventes Jour / Mois'))}</span>
@@ -827,6 +953,11 @@
     bindCommonClicks(root);
     document.getElementById('p-all-low').onclick = () => { STATE.stockFilter = 'low'; STATE.tab = 'stock'; render(); };
     document.getElementById('p-all-shp').onclick = () => { STATE.tab = 'ship'; render(); };
+    const pNewOp = document.getElementById('p-new-op');
+    if (pNewOp && window.QT_MOB_OPS) pNewOp.onclick = () => window.QT_MOB_OPS.openQuickLauncher();
+    root.querySelectorAll('[data-pquick]').forEach((b) => {
+      b.onclick = () => { if (window.QT_MOB_OPS) window.QT_MOB_OPS.openOpComposer(b.dataset.pquick); };
+    });
   }
 
   function renderStock(root) {
@@ -897,6 +1028,19 @@
     ];
 
     root.innerHTML = `
+      <div class="m-card" style="padding:10px 12px;background:linear-gradient(135deg,#0B1730,#162647);color:#FFFFFF;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <strong style="font-size:13px;">${esc(L('عمليات المالك الميدانية السريعة', 'Actions rapides du Patron'))}</strong>
+          <button type="button" class="m-btn m-btn-accent m-btn-sm" id="p-new-op">+ ${esc(L('تسجيل عملية', 'Nouvel ordre'))}</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="sale">${esc(L('بيع', 'Vente'))}</button>
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="payment">${esc(L('قبض مال', 'Encaiss.'))}</button>
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="purchase">${esc(L('شراء', 'Achat'))}</button>
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="agreement">${esc(L('اتفاق', 'Accord'))}</button>
+        </div>
+      </div>
+
       <div class="m-kpis">
         <div class="m-kpi blue"><span class="m-kpi-lbl">${esc(L('في الانتظار / الطريق', 'En cours'))}</span><span class="m-kpi-val num">${(sum.shpPending || 0) + (sum.shpShipped || 0)}</span></div>
         <div class="m-kpi orange"><span class="m-kpi-lbl">${esc(L('تحصيل COD نشط', 'COD à encaisser'))}</span><span class="m-kpi-val">${fmtDA(sum.pendingCod || 0)}</span></div>
@@ -941,6 +1085,19 @@
       : (snap.suppliers || []).filter((s) => !STATE.debtOnlyOpen || s.bal > 0).sort((a, b) => b.bal - a.bal);
 
     root.innerHTML = `
+      <div class="m-card" style="padding:10px 12px;background:linear-gradient(135deg,#0B1730,#162647);color:#FFFFFF;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <strong style="font-size:13px;">${esc(L('عمليات المالك الميدانية السريعة', 'Actions rapides du Patron'))}</strong>
+          <button type="button" class="m-btn m-btn-accent m-btn-sm" id="p-new-op">+ ${esc(L('تسجيل عملية', 'Nouvel ordre'))}</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="sale">${esc(L('بيع', 'Vente'))}</button>
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="payment">${esc(L('قبض مال', 'Encaiss.'))}</button>
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="purchase">${esc(L('شراء', 'Achat'))}</button>
+          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="agreement">${esc(L('اتفاق', 'Accord'))}</button>
+        </div>
+      </div>
+
       <div class="m-kpis">
         <div class="m-kpi red"><span class="m-kpi-lbl">${esc(L('ديون عند الزبائن', 'Créances clients'))}</span><span class="m-kpi-val">${fmtDA(sum.custDebt || 0)}</span></div>
         <div class="m-kpi"><span class="m-kpi-lbl">${esc(L('مستحقات للموردين', 'Dettes fournisseurs'))}</span><span class="m-kpi-val">${fmtDA(sum.supDebt || 0)}</span></div>
@@ -964,13 +1121,13 @@
             </div>
             <div class="m-item-meta"><span>${esc(dn(wilayaLabel(row.wilaya)))}</span><span class="num">${esc(row.phone || '—')}</span></div>
           </button>` : `
-          <div class="m-item" style="cursor:default;">
+          <button type="button" class="m-item" data-msup="${esc(row.id)}">
             <div class="m-item-top">
               <span class="m-item-title">${esc(dn(row.name))}</span>
               <strong style="color:${row.bal > 0 ? 'var(--red)' : 'var(--green)'};">${fmtDA(row.bal)}</strong>
             </div>
             <div class="m-item-meta"><span class="num">${esc(row.phone || '—')}</span><span>${esc(L('مشتريات:', 'Achats :'))} ${fmtDA(row.tot)}</span></div>
-          </div>`).join('') : `<div class="m-card" style="text-align:center;color:var(--muted);">${esc(L('لا توجد ذمم في هذه القائمة', 'Aucun compte dans cette liste'))}</div>`}
+          </button>`).join('') : `<div class="m-card" style="text-align:center;color:var(--muted);">${esc(L('لا توجد ذمم في هذه القائمة', 'Aucun compte dans cette liste'))}</div>`}
       </div>
     `;
 
@@ -1080,6 +1237,7 @@
     if (!STATE.snap) { renderConnectScreen(root); return; }
     if (STATE.query.trim()) { renderGlobalSearch(root); return; }
     if (STATE.tab === 'stock') renderStock(root);
+    else if (STATE.tab === 'ops' && window.QT_MOB_OPS) window.QT_MOB_OPS.renderOpsTab(root);
     else if (STATE.tab === 'ship') renderShipments(root);
     else if (STATE.tab === 'debts') renderDebts(root);
     else if (STATE.tab === 'finance') renderFinance(root);
@@ -1142,6 +1300,9 @@
       };
     });
 
+    const fab = document.getElementById('m-fab');
+    if (fab) fab.onclick = () => { if (window.QT_MOB_OPS) window.QT_MOB_OPS.openQuickLauncher(); };
+
     document.getElementById('m-sheet-close').onclick = closeSheet;
     document.getElementById('m-sheet').onclick = (e) => { if (e.target.id === 'm-sheet') closeSheet(); };
 
@@ -1156,19 +1317,49 @@
         try {
           STATE.snap = await decryptEnvelope(cached.payload, STATE.passphrase);
           STATE.offlineCached = true;
+          if (window.QT_MOB_OPS && typeof window.QT_MOB_OPS.reconcileReceipts === 'function') {
+            window.QT_MOB_OPS.reconcileReceipts(STATE.snap);
+          }
         } catch {}
       }
     }
     render();
   }
 
+  window.QT_MOB_CORE = {
+    STATE,
+    L,
+    esc,
+    arFold,
+    dn,
+    fmtNum,
+    fmtDA,
+    fmtDAText,
+    fmtDT,
+    toast,
+    wilayaLabel,
+    carrierLabel,
+    catLabel,
+    unitLabel,
+    u8ToB64,
+    b64ToU8,
+    encryptEnvelope,
+    decryptEnvelope,
+    openSheet,
+    closeSheet,
+    syncHeaderChrome,
+    render
+  };
+
   window.QT_MOBILE = {
     get state() { return STATE; },
     pullAndDecrypt,
+    encryptEnvelope,
     decryptEnvelope,
     openProductSheet,
     openShipmentSheet,
     openCustomerSheet,
+    openSupplierSheet,
     openSaleSheet,
     render
   };

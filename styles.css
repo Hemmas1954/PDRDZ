@@ -348,16 +348,17 @@ html, body {
   max-width: 720px;
   z-index: 45;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--border);
-  padding: 4px 4px calc(5px + env(safe-area-inset-bottom));
+  padding: 4px 2px calc(5px + env(safe-area-inset-bottom));
 }
 .m-tab {
+  position: relative;
   border: 0;
   background: transparent;
-  padding: 5px 2px;
+  padding: 5px 1px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -367,8 +368,76 @@ html, body {
   font-family: inherit;
 }
 .m-tab.active { color: var(--orange); font-weight: 700; }
-.m-tico { font-size: 17px; line-height: 1.1; }
-.m-tlbl { font-size: 11px; white-space: nowrap; }
+.m-tico { font-size: 16px; line-height: 1.1; }
+.m-tlbl { font-size: 10px; white-space: nowrap; }
+.m-tbdg {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 10%;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.m-fab {
+  position: fixed;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  inset-inline-end: 14px;
+  z-index: 50;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  border: 2px solid #FFFFFF;
+  background: linear-gradient(135deg, #F97316, #C2410C);
+  color: #FFFFFF;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 10px 24px rgba(234, 88, 12, 0.38);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.m-fab:active { transform: scale(0.94); }
+.m-op-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.m-op-tile {
+  border: 1px solid var(--border);
+  background: #F8FAFC;
+  border-radius: 12px;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--navy);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.m-op-tile:active { background: var(--orange-100); border-color: var(--orange); }
+.m-txt {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: var(--text);
+  font-size: 13.5px;
+  font-family: inherit;
+  resize: vertical;
+}
 
 .m-sheet-bg {
   position: fixed;

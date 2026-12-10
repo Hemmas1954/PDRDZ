@@ -49,6 +49,11 @@
         <span class="m-tico">&#128230;</span>
         <span class="m-tlbl" id="mt-stock">المخزون</span>
       </button>
+      <button type="button" class="m-tab" data-mtab="ops">
+        <span class="m-tico">&#9889;</span>
+        <span class="m-tlbl" id="mt-ops">عملياتي</span>
+        <span class="m-tbdg hidden notr" id="mt-ops-bdg">0</span>
+      </button>
       <button type="button" class="m-tab" data-mtab="ship">
         <span class="m-tico">&#128666;</span>
         <span class="m-tlbl" id="mt-ship">الشحن</span>
@@ -62,6 +67,7 @@
         <span class="m-tlbl" id="mt-finance">المالية</span>
       </button>
     </nav>
+    <button type="button" class="m-fab hidden" id="m-fab" title="إضافة عملية">+</button>
   </div>
 
   <div id="m-sheet" class="m-sheet-bg hidden" role="dialog" aria-modal="true">
@@ -78,5 +84,6 @@
   <div id="m-toast" class="m-toast hidden"></div>
 
   <script src="./app.js"></script>
+  <script src="./ops.js"></script>
 </body>
 </html>
