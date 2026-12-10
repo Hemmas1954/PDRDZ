@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'self'">
+  <meta name="theme-color" content="#0B1730">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <title>AutoParts DZ — تطبيق المالك</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="mob-shell">
+    <header class="m-top">
+      <div class="m-top-row">
+        <div class="m-brand">
+          <div class="m-logo notr">AP</div>
+          <div style="min-width:0;">
+            <div class="m-shop" id="m-shop-name">AutoParts DZ</div>
+            <div class="m-sub" id="m-sync-sub">—</div>
+          </div>
+        </div>
+        <div class="m-acts">
+          <button type="button" class="m-ibtn hidden" id="m-btn-refresh" title="Sync">&#8635;</button>
+          <button type="button" class="m-ibtn hidden" id="m-btn-eye" title="Privacy">&#128065;</button>
+          <button type="button" class="m-ibtn notr" id="m-btn-lang">FR</button>
+          <button type="button" class="m-ibtn hidden" id="m-btn-lock" title="Lock">&#128274;</button>
+        </div>
+      </div>
+
+      <div class="m-search-wrap hidden" id="m-search-wrap">
+        <input type="search" class="m-search" id="m-q" placeholder="ابحث عن قطعة، مرجع، سيارة، شحنة، ولاية، زبون، فاتورة #...">
+        <button type="button" class="m-qclr hidden" id="m-qclr">&times;</button>
+      </div>
+    </header>
+
+    <main id="m-view" class="m-main"></main>
+
+    <nav class="m-nav hidden" id="m-nav" aria-label="التنقل">
+      <button type="button" class="m-tab active" data-mtab="pulse">
+        <span class="m-tico">&#128200;</span>
+        <span class="m-tlbl" id="mt-pulse">النبض</span>
+      </button>
+      <button type="button" class="m-tab" data-mtab="stock">
+        <span class="m-tico">&#128230;</span>
+        <span class="m-tlbl" id="mt-stock">المخزون</span>
+      </button>
+      <button type="button" class="m-tab" data-mtab="ship">
+        <span class="m-tico">&#128666;</span>
+        <span class="m-tlbl" id="mt-ship">الشحن</span>
+      </button>
+      <button type="button" class="m-tab" data-mtab="debts">
+        <span class="m-tico">&#128101;</span>
+        <span class="m-tlbl" id="mt-debts">الذمم</span>
+      </button>
+      <button type="button" class="m-tab" data-mtab="finance">
+        <span class="m-tico">&#128202;</span>
+        <span class="m-tlbl" id="mt-finance">المالية</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="m-sheet" class="m-sheet-bg hidden" role="dialog" aria-modal="true">
+    <div class="m-sheet">
+      <div class="m-sheet-handle"></div>
+      <div class="m-sheet-head">
+        <h2 id="m-sheet-title" class="m-sheet-title"></h2>
+        <button type="button" class="m-ibtn notr" id="m-sheet-close">&times;</button>
+      </div>
+      <div id="m-sheet-body" class="m-sheet-body"></div>
+    </div>
+  </div>
+
+  <div id="m-toast" class="m-toast hidden"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

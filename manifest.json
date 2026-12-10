@@ -1,0 +1,19 @@
+{
+  "name": "AutoParts DZ — Owner Mobile",
+  "short_name": "AutoParts DZ",
+  "description": "Companion PWA chiffrée E2EE pour le suivi d'entrepôt et expéditions (58 Wilayas).",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0B1730",
+  "background_color": "#F5F7FA",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
