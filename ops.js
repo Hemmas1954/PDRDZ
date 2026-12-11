@@ -54,6 +54,67 @@
     return `op_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   }
 
+  function dataUrlByteSize(dataUrl) {
+    const idx = String(dataUrl || '').indexOf(',');
+    if (idx < 0) return 0;
+    const b64 = String(dataUrl).slice(idx + 1);
+    return Math.floor((b64.length * 3) / 4);
+  }
+
+  async function compressAttachmentImage(file) {
+    if (!file) throw new Error('No file');
+    let src = null;
+    let revokeUrl = '';
+    if (typeof createImageBitmap === 'function') {
+      try { src = await createImageBitmap(file); } catch { src = null; }
+    }
+    if (!src) {
+      revokeUrl = URL.createObjectURL(file);
+      src = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error('Image load failed'));
+        im.src = revokeUrl;
+      });
+    }
+    try {
+      const origW = src.width || 1;
+      const origH = src.height || 1;
+      const renderAt = (maxDim, q) => {
+        const sc = Math.min(1, maxDim / Math.max(origW, origH));
+        const w = Math.max(1, Math.round(origW * sc));
+        const h = Math.max(1, Math.round(origH * sc));
+        const cv = document.createElement('canvas');
+        cv.width = w;
+        cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(src, 0, 0, w, h);
+        const dataUrl = cv.toDataURL('image/jpeg', q);
+        return { dataUrl, bytes: dataUrlByteSize(dataUrl), w, h };
+      };
+      let res = renderAt(1280, 0.74);
+      const qualities = [0.60, 0.48, 0.36];
+      for (let i = 0; i < qualities.length && res.bytes > 95 * 1024; i += 1) {
+        res = renderAt(1280, qualities[i]);
+      }
+      if (res.bytes > 95 * 1024) res = renderAt(920, 0.55);
+      return {
+        id: `att_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        name: String(file.name || 'bon_commande.jpg').replace(/\.[^.]+$/, '') + '.jpg',
+        dataUrl: res.dataUrl,
+        bytes: res.bytes,
+        w: res.w,
+        h: res.h,
+        createdAt: new Date().toISOString()
+      };
+    } finally {
+      if (src && typeof src.close === 'function') src.close();
+      if (revokeUrl) URL.revokeObjectURL(revokeUrl);
+    }
+  }
+
   function loadOutbox() {
     try {
       const raw = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]');
@@ -153,6 +214,7 @@
         || op.appliedRef !== (r.appliedRef || '')
         || op.desktopNote !== (r.desktopNote || '')
         || Boolean(op.acknowledged) !== Boolean(r.ack)
+        || (Boolean(r.imgCleared) && Array.isArray(op.attachments) && op.attachments.length > 0)
       ) {
         op.pcStatus = r.status || 'pending';
         op.appliedRef = r.appliedRef || '';
@@ -161,6 +223,10 @@
         op.resolvedAt = r.resolvedAt || '';
         op.acknowledged = Boolean(r.ack);
         op.acknowledgedAt = r.ackAt || '';
+        if (r.imgCleared && Array.isArray(op.attachments) && op.attachments.length) {
+          op.attachments = [];
+          op.attachmentsCleared = true;
+        }
         changed = true;
       }
     }
@@ -354,6 +420,8 @@
       dueTime: prefill.dueTime || '',
       urgency: prefill.urgency || 'normal',
       targetEntityType: prefill.supplier ? 'sup' : (prefill.customer ? 'cust' : (kind === 'reminder' ? 'none' : '')),
+      attachments: [],
+      attachmentsCleared: false,
       note: '',
       pcStatus: 'pending',
       acknowledged: false,
@@ -681,6 +749,41 @@
 
           ${isCartKind ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:12px;background:var(--navy);color:#FFFFFF;"><span>${esc(L('الإجمالي النهائي:', 'Total opération :'))}</span><strong style="font-size:15.5px;">${fmtDA(calcOpAmount(draft))}</strong></div>` : ''}
 
+          ${(kind === 'agreement' || kind === 'reminder') ? (() => {
+            const atts = Array.isArray(draft.attachments) ? draft.attachments : [];
+            const totalKb = Math.round(atts.reduce((a, x) => a + (Number(x.bytes) || dataUrlByteSize(x.dataUrl)), 0) / 1024);
+            return `
+              <div class="m-att-box">
+                <div class="m-att-head">
+                  <strong style="font-size:12.3px;color:var(--navy);">${esc(L('صورة وثيقة / Bon de commande', 'Photo / Bon de commande'))} (<span class="num">${atts.length}/3</span>)</strong>
+                  <span style="font-size:11px;color:var(--muted);" class="num">${atts.length ? `${totalKb} KB` : esc(L('ضغط ذكي < 95 KB', 'Compressée < 95 Ko'))}</span>
+                </div>
+                <div class="m-att-actions">
+                  <label class="m-att-btn is-cam">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span>${esc(L('فتح الكاميرا', 'Caméra'))}</span>
+                    <input type="file" accept="image/*" capture="environment" class="hidden" id="mop-att-cam">
+                  </label>
+                  <label class="m-att-btn">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span>${esc(L('اختيار صورة', 'Galerie'))}</span>
+                    <input type="file" accept="image/*" multiple class="hidden" id="mop-att-gal">
+                  </label>
+                </div>
+                ${atts.length ? `
+                  <div class="m-att-grid">
+                    ${atts.map((att, idx) => `
+                      <div class="m-att-item">
+                        <img src="${esc(att.dataUrl)}" alt="Document ${idx + 1}" class="m-att-thumb" data-att-prev="${idx}">
+                        <span class="m-att-kb num">${Math.max(1, Math.round((att.bytes || dataUrlByteSize(att.dataUrl)) / 1024))} KB</span>
+                        <button type="button" class="m-att-del notr" data-att-del="${idx}" aria-label="Remove">&times;</button>
+                      </div>`).join('')}
+                  </div>` : ''}
+                ${draft.attachmentsCleared ? `<div style="font-size:11px;color:var(--green);font-weight:700;">&#10003; ${esc(L('تم حفظ الوثيقة في الحاسوب وتفريغ السحابة', 'Archivée sur PC · cloud libéré'))}</div>` : ''}
+              </div>
+            `;
+          })() : ''}
+
           <div class="m-field">
             <label>${esc(L('ملاحظات / تفاصيل إضافية للمسير', 'Notes / Instructions pour le gérant'))}</label>
             <textarea class="m-txt" id="mop-note" rows="2" placeholder="${esc(L('تفاصيل الاتفاق، التسليم، أو أي ملاحظة...', 'Détails de l\'accord, livraison...'))}">${esc(draft.note || '')}</textarea>
@@ -792,6 +895,46 @@
       });
       bindVal('mop-reason', (t) => { draft.reason = t.value; });
       bindVal('mop-note', (t) => { draft.note = t.value; });
+
+      const handleAttFiles = async (fileList) => {
+        const files = Array.from(fileList || []).filter(Boolean);
+        if (!files.length) return;
+        draft.attachments = Array.isArray(draft.attachments) ? draft.attachments : [];
+        const room = Math.max(0, 3 - draft.attachments.length);
+        if (!room) { toast(L('الحد الأقصى 3 صور للعملية الواحدة', 'Maximum 3 photos par opération')); return; }
+        for (const f of files.slice(0, room)) {
+          try {
+            const compressed = await compressAttachmentImage(f);
+            draft.attachments.push(compressed);
+            draft.attachmentsCleared = false;
+          } catch {
+            toast(L('تعذر قراءة الصورة المختارة', 'Impossible de lire l\'image'));
+          }
+        }
+        redrawSheet();
+      };
+      ['mop-att-cam', 'mop-att-gal'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.onchange = async (e) => { await handleAttFiles(e.target.files); e.target.value = ''; };
+      });
+      document.querySelectorAll('#m-sheet-body [data-att-del]').forEach((b) => {
+        b.onclick = () => {
+          draft.attachments.splice(Number(b.dataset.attDel), 1);
+          redrawSheet();
+        };
+      });
+      document.querySelectorAll('#m-sheet-body [data-att-prev]').forEach((img) => {
+        img.onclick = () => {
+          const att = (draft.attachments || [])[Number(img.dataset.attPrev)];
+          if (!att) return;
+          openSheet(att.name || L('معاينة الوثيقة', 'Aperçu document'), `
+            <img src="${esc(att.dataUrl)}" alt="Document" class="m-att-fullimg">
+            <button type="button" class="m-btn m-btn-primary" id="mop-att-back">${esc(L('رجوع للنموذج', 'Retour'))}</button>
+          `, () => {
+            document.getElementById('mop-att-back').onclick = redrawSheet;
+          });
+        };
+      });
 
       const fullBal = document.getElementById('mop-full-bal');
       if (fullBal) {
@@ -1016,7 +1159,10 @@
               <div style="font-size:12.5px;color:var(--text);font-weight:600;">${esc(buildOpSummaryLine(op))}</div>
               <div class="m-item-meta">
                 <span class="num">${esc(fmtDT(op.updatedAt || op.createdAt))}</span>
-                ${amt > 0 ? `<strong>${fmtDA(amt)}</strong>` : ''}
+                <span style="display:flex;align-items:center;gap:6px;">
+                  ${(op.attachments && op.attachments.length) ? `<span class="m-badge b-navy num">&#128247; ${op.attachments.length}</span>` : (op.attachmentsCleared ? `<span class="m-badge b-green">${esc(L('محفوظة بالحاسوب', 'Sur PC'))}</span>` : '')}
+                  ${amt > 0 ? `<strong>${fmtDA(amt)}</strong>` : ''}
+                </span>
               </div>
               ${op.desktopNote ? `<div style="font-size:11.5px;color:var(--blue);">${esc(L('ملاحظة المحل:', 'Note magasin :'))} ${esc(op.desktopNote)}</div>` : ''}
             </button>`;
@@ -1050,12 +1196,35 @@
             ${op.note ? `<div class="m-kv-row"><span>${esc(L('ملاحظتك', 'Votre note'))}</span><span>${esc(op.note)}</span></div>` : ''}
             ${op.desktopNote ? `<div class="m-kv-row"><span>${esc(L('رد المحل', 'Réponse magasin'))}</span><strong style="color:var(--blue);">${esc(op.desktopNote)}</strong></div>` : ''}
           </div>
+          ${(op.attachments && op.attachments.length) ? `
+            <div style="display:grid;gap:6px;">
+              <strong style="font-size:12px;color:var(--navy);">${esc(L('الوثائق / Bon de commande المرفقة', 'Documents / Bon de commande joints'))}</strong>
+              <div class="m-att-grid">
+                ${op.attachments.map((att, idx) => `
+                  <div class="m-att-item">
+                    <img src="${esc(att.dataUrl)}" alt="Document ${idx + 1}" class="m-att-thumb" data-mdet-prev="${idx}">
+                    <span class="m-att-kb num">${Math.max(1, Math.round((att.bytes || dataUrlByteSize(att.dataUrl)) / 1024))} KB</span>
+                  </div>`).join('')}
+              </div>
+            </div>` : (op.attachmentsCleared ? `<div style="font-size:12px;color:var(--green);font-weight:700;">&#10003; ${esc(L('تم حفظ الصورة في الحاسوب وتفريغ السحابة', 'Document archivé sur PC (cloud libéré)'))}</div>` : '')}
           ${(op.items || []).length ? `<div class="m-list">${op.items.map((it) => `<div class="m-item" style="cursor:default;"><div class="m-item-top"><strong>${esc(it.name)}</strong><span class="num">×${it.qty}</span></div></div>`).join('')}</div>` : ''}
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
             ${canEdit ? `<button type="button" class="m-btn m-btn-primary" style="flex:1;" id="mop-ed">${esc(L('تعديل العملية', 'Modifier'))}</button>` : ''}
             <button type="button" class="m-btn m-btn-danger" id="mop-del">${esc(L('حذف', 'Supprimer'))}</button>
           </div>
         `, () => {
+          document.querySelectorAll('#m-sheet-body [data-mdet-prev]').forEach((img) => {
+            img.onclick = () => {
+              const att = (op.attachments || [])[Number(img.dataset.mdetPrev)];
+              if (!att) return;
+              openSheet(att.name || L('معاينة الوثيقة', 'Aperçu document'), `
+                <img src="${esc(att.dataUrl)}" alt="Document" class="m-att-fullimg">
+                <button type="button" class="m-btn m-btn-primary" id="mop-det-back">${esc(L('إغلاق', 'Fermer'))}</button>
+              `, () => {
+                document.getElementById('mop-det-back').onclick = closeSheet;
+              });
+            };
+          });
           const ed = document.getElementById('mop-ed');
           if (ed) ed.onclick = () => openOpComposer(op.kind, {}, op);
           document.getElementById('mop-del').onclick = async () => {
@@ -1077,6 +1246,7 @@
     loadOutbox,
     pendingCount,
     calcOpAmount,
+    compressAttachmentImage,
     reconcileReceipts,
     pushOutbox,
     syncWithCloud,
