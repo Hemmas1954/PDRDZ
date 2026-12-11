@@ -106,7 +106,8 @@
     wallet: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>',
     shield: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
     eye: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
-    eyeOff: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+    eyeOff: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><circle cx="19" cy="5" r="2.2" fill="currentColor" stroke="none"/></svg>'
   };
 
   function fmtDT(iso) {
@@ -456,6 +457,7 @@
         <button type="button" class="m-btn m-btn-primary m-btn-sm" style="flex:1;" id="ms-c-pay">+ ${esc(L('قبض مال', 'Encaisser'))}</button>
         <button type="button" class="m-btn m-btn-sec m-btn-sm" id="ms-c-ret">+ ${esc(L('إرجاع', 'Retour'))}</button>
         <button type="button" class="m-btn m-btn-sec m-btn-sm" id="ms-c-agr">+ ${esc(L('اتفاق', 'Accord'))}</button>
+        <button type="button" class="m-btn m-btn-sec m-btn-sm" id="ms-c-rem">+ ${esc(L('تذكير للمسير', 'Rappel gérant'))}</button>
       </div>
       <div style="font-size:12.5px;font-weight:700;color:var(--navy);margin-top:4px;">${esc(L('آخر الفواتير', 'Dernières factures'))}</div>
       <div class="m-list">
@@ -478,6 +480,7 @@
         document.getElementById('ms-c-pay').onclick = () => ops.openOpComposer('payment', { customer: c });
         document.getElementById('ms-c-ret').onclick = () => ops.openOpComposer('return', { customer: c });
         document.getElementById('ms-c-agr').onclick = () => ops.openOpComposer('agreement', { customer: c });
+        document.getElementById('ms-c-rem').onclick = () => ops.openOpComposer('reminder', { customer: c });
       }
       document.querySelectorAll('#m-sheet-body [data-msale]').forEach((b) => {
         b.onclick = () => {
@@ -502,12 +505,14 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;">
         <button type="button" class="m-btn m-btn-accent" style="flex:1;" id="ms-sp-pay">+ ${esc(L('تسديد للمورد', 'Payer fournisseur'))}</button>
         <button type="button" class="m-btn m-btn-primary" style="flex:1;" id="ms-sp-pur">+ ${esc(L('شراء / تزويد منه', 'Nouvel achat'))}</button>
+        <button type="button" class="m-btn m-btn-sec" style="width:100%;" id="ms-sp-rem">+ ${esc(L('طلب / تذكير للمسير بخصوص المورد', 'Demande / Rappel gérant (fourn.)'))}</button>
       </div>
     `, () => {
       const ops = window.QT_MOB_OPS;
       if (!ops) return;
       document.getElementById('ms-sp-pay').onclick = () => ops.openOpComposer('sup_pay', { supplier: sp });
       document.getElementById('ms-sp-pur').onclick = () => ops.openOpComposer('purchase', { supplier: sp });
+      document.getElementById('ms-sp-rem').onclick = () => ops.openOpComposer('reminder', { supplier: sp });
     });
   }
 
@@ -904,6 +909,13 @@
           <button type="button" class="m-qact" data-pquick="purchase"><span class="m-qact-ico">${ICONS.pur}</span><span>${esc(L('شراء', 'Achat'))}</span></button>
           <button type="button" class="m-qact" data-pquick="agreement"><span class="m-qact-ico">${ICONS.agr}</span><span>${esc(L('اتفاق', 'Accord'))}</span></button>
         </div>
+        <button type="button" class="m-qact-wide" data-pquick="reminder">
+          <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <span class="m-qact-ico" style="background:rgba(249,115,22,0.28);color:#FDBA74;flex-shrink:0;">${ICONS.bell}</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(L('طلب أو تذكير للمسير (أثناء غيابه)', 'Demande / Rappel au gérant (absence)'))}</span>
+          </span>
+          <span style="font-size:11px;color:#FDBA74;flex-shrink:0;">${esc(L('إرسال', 'Envoyer'))}</span>
+        </button>
       </div>`;
   }
 
@@ -960,6 +972,13 @@
           <button type="button" class="m-qact" data-pquick="purchase"><span class="m-qact-ico">${ICONS.pur}</span><span>${esc(L('شراء', 'Achat'))}</span></button>
           <button type="button" class="m-qact" data-pquick="agreement"><span class="m-qact-ico">${ICONS.agr}</span><span>${esc(L('اتفاق', 'Accord'))}</span></button>
         </div>
+        <button type="button" class="m-qact-wide" data-pquick="reminder">
+          <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <span class="m-qact-ico" style="background:rgba(249,115,22,0.28);color:#FDBA74;flex-shrink:0;">${ICONS.bell}</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(L('طلب أو تذكير للمسير (أثناء غيابه)', 'Demande / Rappel au gérant (absence)'))}</span>
+          </span>
+          <span style="font-size:11px;color:#FDBA74;flex-shrink:0;">${esc(L('إرسال', 'Envoyer'))}</span>
+        </button>
       </div>
 
       <div class="m-kpis">

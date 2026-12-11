@@ -8,6 +8,10 @@
   const OP_UI = { filter: 'all', pushing: false };
 
   const KIND_META = {
+    reminder: {
+      ico: '\u{1F514}', bg: '#FEF2F2', fg: '#DC2626', cls: 'b-red', ar: 'طلب / تذكير للمسير', fr: 'Demande / Rappel Gérant',
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><circle cx="19" cy="5" r="2.2" fill="currentColor" stroke="none"/></svg>'
+    },
     sale: {
       ico: '\u{1F6D2}', bg: '#FFF7ED', fg: '#EA580C', cls: 'b-orange', ar: 'بيع / فاتورة', fr: 'Vente / Facture',
       svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>'
@@ -127,6 +131,12 @@
     if (op.kind === 'agreement') {
       return `${dn(op.title || '')}${op.customerName ? ` — ${dn(op.customerName)}` : ''}${op.agreeDue ? ` (${op.agreeDue})` : ''}`;
     }
+    if (op.kind === 'reminder') {
+      const urg = op.urgency === 'urgent' ? `⚡ ${L('عاجل', 'Urgent')} · ` : (op.urgency === 'scheduled' ? `⏰ ` : '');
+      const who = op.customerName ? ` — ${dn(op.customerName)}` : (op.supplierName ? ` — ${dn(op.supplierName)}` : '');
+      const when = op.agreeDue ? ` (${op.agreeDue}${op.dueTime ? ` ${op.dueTime}` : ''})` : '';
+      return `${urg}${dn(op.title || op.note || L('طلب للمسير', 'Demande gérant'))}${who}${when}`;
+    }
     return dn(op.title || op.note || L('مصروف', 'Dépense'));
   }
 
@@ -138,12 +148,19 @@
       const op = list[i];
       const r = snap.opReceipts[op.id];
       if (!r) continue;
-      if (op.pcStatus !== r.status || op.appliedRef !== (r.appliedRef || '') || op.desktopNote !== (r.desktopNote || '')) {
+      if (
+        op.pcStatus !== r.status
+        || op.appliedRef !== (r.appliedRef || '')
+        || op.desktopNote !== (r.desktopNote || '')
+        || Boolean(op.acknowledged) !== Boolean(r.ack)
+      ) {
         op.pcStatus = r.status || 'pending';
         op.appliedRef = r.appliedRef || '';
         op.desktopNote = r.desktopNote || '';
         op.editedByDesktop = Boolean(r.edited);
         op.resolvedAt = r.resolvedAt || '';
+        op.acknowledged = Boolean(r.ack);
+        op.acknowledgedAt = r.ackAt || '';
         changed = true;
       }
     }
@@ -262,18 +279,22 @@
 
   function openQuickLauncher() {
     const { L, esc, openSheet } = c();
-    const order = ['sale', 'payment', 'purchase', 'sup_pay', 'return', 'agreement', 'customer', 'demand', 'expense'];
+    const order = ['reminder', 'sale', 'payment', 'purchase', 'sup_pay', 'return', 'agreement', 'customer', 'demand', 'expense'];
     openSheet(L('تسجيل عملية ميدانية جديدة', 'Nouvelle opération du Patron'), `
       <div style="font-size:12.5px;color:var(--muted);line-height:1.55;">
-        ${esc(L('سجّل أي عملية بيع، قبض مال، شراء، إرجاع أو اتفاق مع الزبائن — ستظهر فوراً للمسير في البرنامج للاعتماد أو التعديل.', 'Enregistrez une vente, encaissement, achat, retour ou accord client — envoyé de façon chiffrée au logiciel PC pour validation.'))}
+        ${esc(L('سجّل أي عملية بيع، قبض مال، شراء، إرجاع أو طلب/تذكير للمسير — ستظهر فوراً في البرنامج عند توفره أو عودته.', 'Enregistrez une vente, encaissement, achat, ou laissez une demande/rappel au gérant en son absence.'))}
       </div>
       <div class="m-op-grid">
         ${order.map((k) => {
           const m = KIND_META[k];
+          const wide = k === 'reminder';
           return `
-            <button type="button" class="m-op-tile" data-qkind="${k}">
+            <button type="button" class="m-op-tile ${wide ? 'is-wide' : ''}" data-qkind="${k}">
               <span class="m-op-tile-ico" style="background:${m.bg};color:${m.fg};">${m.svg}</span>
-              <span>${esc(L(m.ar, m.fr))}</span>
+              <span style="display:grid;gap:2px;">
+                <span>${esc(L(m.ar, m.fr))}</span>
+                ${wide ? `<span style="font-size:11px;font-weight:500;color:var(--muted);">${esc(L('اترك رسالة، مهمة أو تذكير للمسير إذا كان غائباً أو مشغولاً', 'Laisser une consigne ou rappel urgent pour le gérant'))}</span>` : ''}
+              </span>
             </button>`;
         }).join('')}
       </div>
@@ -330,8 +351,13 @@
       partRef: prefill.partRef || '',
       veh: '',
       agreeDue: today,
+      dueTime: prefill.dueTime || '',
+      urgency: prefill.urgency || 'normal',
+      targetEntityType: prefill.supplier ? 'sup' : (prefill.customer ? 'cust' : (kind === 'reminder' ? 'none' : '')),
       note: '',
       pcStatus: 'pending',
+      acknowledged: false,
+      acknowledgedAt: '',
       syncState: 'queued'
     };
 
@@ -426,10 +452,52 @@
     const buildBody = () => {
       const custHintObj = custs.find((x) => x.id === draft.customerId);
       const supHintObj = sups.find((x) => x.id === draft.supplierId);
+      const remTarget = draft.targetEntityType || (draft.supplierId ? 'sup' : (draft.customerId ? 'cust' : 'none'));
+      const showCust = kind === 'sale' || kind === 'payment' || kind === 'return' || kind === 'agreement' || kind === 'demand' || (kind === 'reminder' && remTarget === 'cust');
+      const showSup = kind === 'purchase' || kind === 'sup_pay' || (kind === 'reminder' && remTarget === 'sup');
+      const remPresets = [
+        L('اتصل بالزبون عند العودة', 'Rappeler le client dès retour'),
+        L('جهّز هذه الطلبية للشحن', 'Préparer cette commande'),
+        L('تواصل معي فور توفرك', 'Me rappeler dès disponible'),
+        L('تأكيد دفع / استلام مبلغ', 'Vérifier paiement / caisse')
+      ];
 
       return `
         <div style="display:grid;gap:10px;">
-          ${(kind === 'sale' || kind === 'payment' || kind === 'return' || kind === 'agreement' || kind === 'demand') ? `
+          ${kind === 'reminder' ? `
+            <div class="m-field">
+              <label>${esc(L('درجة الأولوية / النوع', 'Priorité / Type'))}</label>
+              <div class="m-pri-row">
+                <button type="button" class="m-pri-chip ${draft.urgency === 'urgent' ? 'active is-urg' : ''}" data-mpri="urgent">&#9889; ${esc(L('عاجل جداً', 'Urgent'))}</button>
+                <button type="button" class="m-pri-chip ${(draft.urgency || 'normal') === 'normal' ? 'active' : ''}" data-mpri="normal">&#128203; ${esc(L('طلب عمل', 'Demande'))}</button>
+                <button type="button" class="m-pri-chip ${draft.urgency === 'scheduled' ? 'active' : ''}" data-mpri="scheduled">&#9200; ${esc(L('تذكير بموعد', 'Rappel daté'))}</button>
+              </div>
+            </div>
+            <div class="m-field">
+              <label>${esc(L('اختصارات سريعة', 'Modèles rapides'))}</label>
+              <div class="m-preset-row">
+                ${remPresets.map((pt) => `<button type="button" class="m-preset-chip" data-mpreset="${esc(pt)}">${esc(pt)}</button>`).join('')}
+              </div>
+            </div>
+            <div class="m-field">
+              <label>${esc(L('عنوان الطلب أو التذكير', 'Objet de la demande / rappel'))}</label>
+              <input class="m-inp" id="mop-title" value="${esc(draft.title)}" placeholder="${esc(L('مثال: اتصل بسليم بخصوص طلبية سطيف...', 'Ex : Contacter Karim pour sa commande...'))}">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 120px;gap:8px;">
+              <div class="m-field"><label>${esc(L('التاريخ المطلوب', 'Date cible'))}</label><input type="date" class="m-inp num" id="mop-due" value="${esc(draft.agreeDue || today)}"></div>
+              <div class="m-field"><label>${esc(L('الساعة (اختياري)', 'Heure (opt.)'))}</label><input type="time" class="m-inp num" id="mop-dtime" value="${esc(draft.dueTime || '')}"></div>
+            </div>
+            <div class="m-field">
+              <label>${esc(L('مرتبط بـ (اختياري)', 'Lié à un tiers (opt.)'))}</label>
+              <div class="m-pri-row">
+                <button type="button" class="m-pri-chip ${remTarget === 'none' ? 'active' : ''}" data-mtarget="none">${esc(L('بدون طرف', 'Aucun'))}</button>
+                <button type="button" class="m-pri-chip ${remTarget === 'cust' ? 'active' : ''}" data-mtarget="cust">${esc(L('زبون / تاجر', 'Client'))}</button>
+                <button type="button" class="m-pri-chip ${remTarget === 'sup' ? 'active' : ''}" data-mtarget="sup">${esc(L('مورد', 'Fournisseur'))}</button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${showCust ? `
             ${renderEntityPicker({
               kindKey: 'cust',
               selectedObj: custHintObj,
@@ -444,7 +512,7 @@
               </div>` : ''}
           ` : ''}
 
-          ${(kind === 'purchase' || kind === 'sup_pay') ? `
+          ${showSup ? `
             ${renderEntityPicker({
               kindKey: 'sup',
               selectedObj: supHintObj,
@@ -488,6 +556,10 @@
               <div class="m-field"><label>${esc(L('الكمية', 'Qté'))}</label><input type="number" min="1" class="m-inp num" id="mop-dqty" value="${draft.qty || 1}"></div>
             </div>
             <div class="m-field"><label>${esc(L('السعر المتفق عليه (اختياري)', 'Prix convenu (DA, opt.)'))}</label><input type="number" min="0" class="m-inp num" id="mop-amt" value="${esc(draft.amount)}" placeholder="0"></div>
+          ` : ''}
+
+          ${kind === 'reminder' ? `
+            <div class="m-field"><label>${esc(L('مبلغ متعلق بالطلب (دج - اختياري)', 'Montant associé (DA, opt.)'))}</label><input type="number" min="0" class="m-inp num" id="mop-amt" value="${esc(draft.amount)}" placeholder="0"></div>
           ` : ''}
 
           ${kind === 'agreement' ? `
@@ -696,7 +768,28 @@
       bindVal('mop-title', (t) => { draft.title = t.value; });
       bindVal('mop-amt', (t) => { draft.amount = t.value; });
       bindVal('mop-due', (t) => { draft.agreeDue = t.value; });
+      bindVal('mop-dtime', (t) => { draft.dueTime = t.value; });
       bindVal('mop-date', (t) => { draft.opDate = t.value; });
+
+      document.querySelectorAll('[data-mpri]').forEach((b) => {
+        b.onclick = () => { draft.urgency = b.dataset.mpri; redrawSheet(); };
+      });
+      document.querySelectorAll('[data-mtarget]').forEach((b) => {
+        b.onclick = () => {
+          draft.targetEntityType = b.dataset.mtarget;
+          if (draft.targetEntityType !== 'cust') { draft.customerId = ''; draft.customerName = ''; draft.customerPhone = ''; }
+          if (draft.targetEntityType !== 'sup') { draft.supplierId = ''; draft.supplierName = ''; draft.supplierPhone = ''; }
+          pickerState.mode = '';
+          redrawSheet();
+        };
+      });
+      document.querySelectorAll('[data-mpreset]').forEach((b) => {
+        b.onclick = () => {
+          draft.title = b.dataset.mpreset;
+          const tEl = document.getElementById('mop-title');
+          if (tEl) { tEl.value = draft.title; tEl.focus(); }
+        };
+      });
       bindVal('mop-reason', (t) => { draft.reason = t.value; });
       bindVal('mop-note', (t) => { draft.note = t.value; });
 
@@ -809,6 +902,12 @@
         if (kind === 'customer' && !String(draft.customerName || '').trim()) { toast(L('أدخل اسم الزبون', 'Nom client requis')); return; }
         if (kind === 'demand' && !String(draft.partName || '').trim()) { toast(L('أدخل اسم القطعة المطلوبة', 'Nom pièce requis')); return; }
         if ((kind === 'agreement' || kind === 'expense') && !String(draft.title || '').trim()) { toast(L('أدخل البيان / العنوان', 'Libellé requis')); return; }
+        if (kind === 'reminder') {
+          const tStr = String(draft.title || '').trim();
+          const nStr = String(draft.note || '').trim();
+          if (!tStr && !nStr) { toast(L('اكتب عنوان الطلب أو التذكير للمسير', 'Objet ou message requis')); return; }
+          if (!tStr && nStr) draft.title = nStr.slice(0, 64);
+        }
 
         draft.amount = calcOpAmount(draft);
         draft.updatedAt = new Date().toISOString();
@@ -840,10 +939,12 @@
     const list = loadOutbox().filter((x) => !x.deletedByOwner);
     const pendingN = list.filter((x) => (x.pcStatus || 'pending') === 'pending').length;
     const approvedN = list.filter((x) => x.pcStatus === 'approved').length;
+    const remN = list.filter((x) => x.kind === 'reminder').length;
     const unsentN = list.filter((x) => x.syncState !== 'sent').length;
 
     const filtered = list.filter((op) => {
       const st = op.pcStatus || 'pending';
+      if (OP_UI.filter === 'reminder') return op.kind === 'reminder';
       if (OP_UI.filter === 'pending') return st === 'pending';
       if (OP_UI.filter === 'approved') return st === 'approved';
       if (OP_UI.filter === 'rejected') return st === 'rejected';
@@ -853,15 +954,17 @@
     const stBadge = (op) => {
       if (op.pcStatus === 'approved') {
         const ref = op.appliedRef ? ` (${op.appliedRef})` : '';
-        return `<span class="m-badge b-green">${esc(L(`معتمد ✓${ref}`, `Validé ✓${ref}`))}</span>`;
+        return `<span class="m-badge b-green">${esc(op.kind === 'reminder' ? L('تم التنفيذ ✓', 'Exécutée ✓') : L(`معتمد ✓${ref}`, `Validé ✓${ref}`))}</span>`;
       }
       if (op.pcStatus === 'rejected') return `<span class="m-badge b-red">${esc(L('مرفوض', 'Rejeté'))}</span>`;
+      if (op.pcStatus === 'pending' && op.acknowledged) return `<span class="m-badge b-blue">${esc(L('اطّلع المسير ✓', 'Vu par gérant ✓'))}</span>`;
       if (op.syncState !== 'sent') return `<span class="m-badge b-amber">${esc(L('غير مرسل بعد', 'En attente d\'envoi'))}</span>`;
-      return `<span class="m-badge b-blue">${esc(L('مرسل للمحل', 'Envoyé au PC'))}</span>`;
+      return `<span class="m-badge b-navy">${esc(L('مرسل للمحل', 'Envoyé au PC'))}</span>`;
     };
 
     const chips = [
       ['all', `${L('الكل', 'Tout')} (${list.length})`],
+      ['reminder', `${L('طلبات/تذكيرات', 'Rappels')} (${remN})`],
       ['pending', `${L('بانتظار المحل', 'En attente')} (${pendingN})`],
       ['approved', `${L('معتمدة', 'Validés')} (${approvedN})`],
       ['rejected', L('مرفوضة', 'Rejetés')]
@@ -939,7 +1042,10 @@
         openSheet(L(meta.ar, meta.fr), `
           <div class="m-kv">
             <div class="m-kv-row"><span>${esc(L('الحالة', 'Statut'))}</span>${stBadge(op)}</div>
+            ${op.kind === 'reminder' ? `<div class="m-kv-row"><span>${esc(L('الأولوية', 'Priorité'))}</span><span class="m-badge ${op.urgency === 'urgent' ? 'b-red' : op.urgency === 'scheduled' ? 'b-amber' : 'b-navy'}">${esc(op.urgency === 'urgent' ? L('عاجل جداً ⚡', 'Urgent ⚡') : op.urgency === 'scheduled' ? L('تذكير بموعد ⏰', 'Rappel daté ⏰') : L('طلب عمل', 'Demande normale'))}</span></div>` : ''}
             <div class="m-kv-row"><span>${esc(L('التفاصيل', 'Détails'))}</span><strong>${esc(buildOpSummaryLine(op))}</strong></div>
+            ${(op.customerPhone || op.supplierPhone) ? `<div class="m-kv-row"><span>${esc(L('الهاتف', 'Téléphone'))}</span><a class="num" href="tel:${esc(op.customerPhone || op.supplierPhone)}" style="color:var(--orange-700);font-weight:700;text-decoration:none;">${esc(op.customerPhone || op.supplierPhone)}</a></div>` : ''}
+            ${op.acknowledgedAt ? `<div class="m-kv-row"><span>${esc(L('وقت الاطلاع', 'Vu à'))}</span><span class="num">${esc(fmtDT(op.acknowledgedAt))}</span></div>` : ''}
             ${calcOpAmount(op) > 0 ? `<div class="m-kv-row"><span>${esc(L('القيمة', 'Montant'))}</span><strong>${fmtDA(calcOpAmount(op))}</strong></div>` : ''}
             ${op.note ? `<div class="m-kv-row"><span>${esc(L('ملاحظتك', 'Votre note'))}</span><span>${esc(op.note)}</span></div>` : ''}
             ${op.desktopNote ? `<div class="m-kv-row"><span>${esc(L('رد المحل', 'Réponse magasin'))}</span><strong style="color:var(--blue);">${esc(op.desktopNote)}</strong></div>` : ''}
