@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apdz-mobile-v2';
+const CACHE_NAME = 'apdz-mobile-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -29,16 +29,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Network-first when online so UI updates roll out immediately, with instant offline fallback
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetchPromise = fetch(req).then((netRes) => {
-        if (netRes && netRes.ok) {
-          const clone = netRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
-        }
-        return netRes;
-      }).catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(req).then((netRes) => {
+      if (netRes && netRes.ok) {
+        const clone = netRes.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+      }
+      return netRes;
+    }).catch(() => caches.match(req))
   );
 });

@@ -73,17 +73,41 @@
   }
 
   function fmtNum(v) {
-    return Math.round(Number(v) || 0).toLocaleString('en-US').replace(/,/g, ' ');
+    return Math.round(Number(v) || 0).toLocaleString('en-US').replace(/,/g, '\u00A0');
   }
 
   function fmtDA(v) {
     const unit = L('دج', 'DA');
-    return `<span class="num sens">${fmtNum(v)} ${esc(unit)}</span>`;
+    return `<span class="m-da sens"><span class="num">${fmtNum(v)}</span><span class="m-cur">${esc(unit)}</span></span>`;
   }
 
   function fmtDAText(v) {
-    return `${fmtNum(v)} ${L('دج', 'DA')}`;
+    return `${LRI}${fmtNum(v)}${PDI} ${L('دج', 'DA')}`;
   }
+
+  function initialsOf(name, fallback = 'CO') {
+    const words = String(name || '').replace(/[\u2066\u2069]/g, '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return fallback;
+    if (words.length === 1) {
+      return /[\u0600-\u06FF]/.test(words[0]) ? words[0][0] : words[0].slice(0, 2).toUpperCase();
+    }
+    const a = words[0][0] || '';
+    const b = words[1][0] || '';
+    return /[\u0600-\u06FF]/.test(a + b) ? `${a} ${b}` : `${a}${b}`.toUpperCase();
+  }
+
+  const ICONS = {
+    sale: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+    pay: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>',
+    pur: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+    agr: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+    trend: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
+    truck: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeOff: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+  };
 
   function fmtDT(iso) {
     if (!iso) return '—';
@@ -107,7 +131,7 @@
     const c = String(code || '').padStart(2, '0');
     const list = (STATE.snap && STATE.snap.wilayas) || [];
     const hit = list.find((w) => w.c === c);
-    return hit ? (STATE.lang === 'fr' ? `${hit.c} - ${hit.fr}` : `${hit.c} - ${hit.ar}`) : (code || '—');
+    return hit ? (STATE.lang === 'fr' ? `${hit.c} - ${hit.fr}` : `${LRI}${hit.c}${PDI} - ${hit.ar}`) : (code || '—');
   }
 
   function carrierLabel(id) {
@@ -509,7 +533,7 @@
             </div>
             <div class="m-item-meta">
               <span class="num">${esc(it.ref || '')}</span>
-              <span class="num">${it.qty} × ${fmtDAText(it.price)}</span>
+              <span style="display:inline-flex;align-items:baseline;gap:4px;"><span class="num">${it.qty} ×</span>${fmtDA(it.price)}</span>
             </div>
           </div>`).join('')}
       </div>
@@ -535,19 +559,36 @@
     }
     document.getElementById('m-search-wrap').classList.toggle('hidden', !hasSnap);
     document.getElementById('m-btn-refresh').classList.toggle('hidden', !hasSnap);
-    document.getElementById('m-btn-eye').classList.toggle('hidden', !hasSnap);
+    const eyeEl = document.getElementById('m-btn-eye');
+    if (eyeEl) {
+      eyeEl.classList.toggle('hidden', !hasSnap);
+      eyeEl.innerHTML = STATE.privacy ? ICONS.eyeOff : ICONS.eye;
+    }
     document.getElementById('m-btn-lock').classList.toggle('hidden', !hasSnap);
 
     const shopEl = document.getElementById('m-shop-name');
+    const logoEl = document.getElementById('m-logo');
     const subEl = document.getElementById('m-sync-sub');
+    const dotEl = document.getElementById('m-status-dot');
     if (hasSnap && STATE.snap.shop) {
-      shopEl.textContent = STATE.lang === 'fr' ? (STATE.snap.shop.nameFr || 'AutoParts DZ') : (STATE.snap.shop.nameAr || 'AutoParts DZ');
-      if (STATE.syncing) subEl.textContent = L('جاري المزامنة...', 'Synchronisation...');
+      const sTitle = STATE.lang === 'fr'
+        ? (STATE.snap.shop.nameFr || STATE.snap.shop.name || 'Mon Entreprise')
+        : (STATE.snap.shop.nameAr || STATE.snap.shop.name || 'شركتي');
+      shopEl.textContent = sTitle;
+      if (logoEl) logoEl.textContent = initialsOf(sTitle, 'EX');
+      if (dotEl) {
+        dotEl.classList.toggle('is-sync', Boolean(STATE.syncing));
+        dotEl.classList.toggle('is-warn', Boolean(!STATE.syncing && STATE.offlineCached));
+      }
+      if (STATE.syncing) subEl.textContent = L('جاري المزامنة السحابية...', 'Synchronisation...');
       else if (STATE.offlineCached) subEl.textContent = `${L('نسخة محلية (بدون نت):', 'Hors-ligne :')} ${fmtDT(STATE.snap.generatedAt)}`;
-      else subEl.textContent = `${L('محدّث:', 'Synchro :')} ${fmtDT(STATE.snap.generatedAt)}`;
+      else subEl.textContent = `${L('متصل ومحدّث:', 'En ligne ·')} ${fmtDT(STATE.snap.generatedAt)}`;
     } else {
-      shopEl.textContent = 'AutoParts DZ';
-      subEl.textContent = L('إدارة المالك عن بُعد (E2EE)', 'Gestion Propriétaire à distance (E2EE)');
+      const fallbackTitle = L('بوابة المالك التنفيذية', 'Portail Patron Exécutif');
+      shopEl.textContent = fallbackTitle;
+      if (logoEl) logoEl.textContent = 'EX';
+      if (dotEl) dotEl.className = 'm-status-dot is-warn';
+      subEl.textContent = L('تشفير Zero-Knowledge ثنائي الاتجاه', 'Chiffrement Zero-Knowledge E2EE');
     }
 
     const qInp = document.getElementById('m-q');
@@ -580,15 +621,22 @@
   function renderConnectScreen(root) {
     const hasCfg = Boolean(STATE.cfg.u && STATE.cfg.k && STATE.cfg.v);
     root.innerHTML = `
+      <div class="m-hero-card" style="text-align:center;padding:20px 16px;">
+        <div style="width:52px;height:52px;margin:0 auto;border-radius:16px;background:rgba(249,115,22,0.18);border:1px solid rgba(249,115,22,0.45);color:#FB923C;display:grid;place-items:center;">
+          ${ICONS.shield}
+        </div>
+        <div>
+          <div style="font-size:16.5px;font-weight:800;">${esc(L('بوابة المالك الآمنة (E2EE)', 'Accès Exécutif Sécurisé (E2EE)'))}</div>
+          <div style="font-size:12px;color:#CBD5E1;margin-top:4px;">${esc(L('تزامن مشفّر من جهاز الشركة لمتابعة الأرباح والمخزن والشحن وإرسال العمليات عن بُعد', 'Données chiffrées de bout en bout — finances, stock, expéditions et ordres terrain en direct'))}</div>
+        </div>
+      </div>
+
       <div class="m-card" style="padding:16px;">
         <div class="m-card-head">
-          <h2 class="m-card-title">${esc(L('ربط وفتح خزنة الشركة المشفرة', 'Connexion au coffre chiffré E2EE'))}</h2>
-          <span class="m-badge b-orange">E2EE 2-Way</span>
+          <h2 class="m-card-title">${esc(L('فك قفل خزنة الشركة', 'Déverrouiller le coffre'))}</h2>
+          <span class="m-badge b-orange">AES-256</span>
         </div>
-        <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);">
-          ${esc(L('أدخل كلمة سر التشفير لقراءة آخر حالة للمخزن والشحنات والديون والأرباح من أي مكان، أو افتح ملف .apdzsync محلياً.', 'Entrez votre mot de passe E2EE pour consulter stock, colis et finances en direct, ou importez un fichier .apdzsync.'))}
-        </p>
-        <div style="display:grid;gap:10px;">
+        <div style="display:grid;gap:11px;">
           <div class="m-field">
             <label>${esc(L('كلمة سر التشفير (E2EE)', 'Mot de passe de chiffrement (E2EE)'))}</label>
             <input type="password" class="m-inp" id="mc-pass" value="${esc(STATE.passphrase)}" placeholder="••••••••">
@@ -598,15 +646,15 @@
             <span>${esc(L('تذكر كلمة السر على هذا الهاتف', 'Mémoriser sur cet appareil'))}</span>
           </label>
           <details ${hasCfg ? '' : 'open'}>
-            <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:8px;">${esc(L('إعدادات رابط Supabase و Vault ID', 'Configuration Supabase & Vault ID'))}</summary>
+            <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:8px;">${esc(L('إعدادات الربط السحابي (Supabase & Vault)', 'Configuration Supabase & Vault ID'))}</summary>
             <div style="display:grid;gap:8px;margin-top:8px;">
               <div class="m-field"><label>Supabase URL</label><input class="m-inp num" id="mc-u" value="${esc(STATE.cfg.u)}" placeholder="https://xxxxxx.supabase.co" dir="ltr"></div>
               <div class="m-field"><label>Anon Key</label><input type="password" class="m-inp num" id="mc-k" value="${esc(STATE.cfg.k)}" placeholder="eyJhbGci..." dir="ltr"></div>
               <div class="m-field"><label>Vault ID</label><input class="m-inp num" id="mc-v" value="${esc(STATE.cfg.v)}" placeholder="apdz_..." dir="ltr"></div>
             </div>
           </details>
-          <div id="mc-err" class="hidden" style="padding:9px 11px;border-radius:10px;background:var(--red-100);color:var(--red);font-size:12.5px;font-weight:600;"></div>
-          <button type="button" class="m-btn m-btn-accent" id="mc-go">${esc(L('فتح ومزامنة البيانات', 'Déverrouiller & Synchroniser'))}</button>
+          <div id="mc-err" class="hidden" style="padding:10px 12px;border-radius:11px;background:var(--red-100);color:var(--red);font-size:12.5px;font-weight:700;"></div>
+          <button type="button" class="m-btn m-btn-accent" id="mc-go">${esc(L('فتح ومزامنة البيانات الآن', 'Déverrouiller & Synchroniser'))}</button>
           <label class="m-btn m-btn-sec" style="cursor:pointer;">
             ${esc(L('أو فتح ملف .apdzsync من الهاتف', 'Ou ouvrir un fichier .apdzsync'))}
             <input type="file" id="mc-file" accept=".apdzsync,.json" style="display:none;">
@@ -841,7 +889,25 @@
     });
   }
 
-  // --- 5 Concise Tabs ---
+  // --- Executive Quick Bar Helper ---
+  function renderQuickOpsHeroStrip(compact = false) {
+    return `
+      <div class="m-hero-card" style="${compact ? 'padding:12px;' : ''}">
+        ${!compact ? '' : `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-size:13px;">${esc(L('إجراء سريع وإرساله للمكتب', 'Action rapide Terrain → PC'))}</strong>
+            <button type="button" class="m-btn m-btn-accent m-btn-sm" id="p-new-op">+ ${esc(L('الكل', 'Tout'))}</button>
+          </div>`}
+        <div class="m-quick-bar">
+          <button type="button" class="m-qact" data-pquick="sale"><span class="m-qact-ico">${ICONS.sale}</span><span>${esc(L('بيع', 'Vente'))}</span></button>
+          <button type="button" class="m-qact" data-pquick="payment"><span class="m-qact-ico">${ICONS.pay}</span><span>${esc(L('قبض مال', 'Encaiss.'))}</span></button>
+          <button type="button" class="m-qact" data-pquick="purchase"><span class="m-qact-ico">${ICONS.pur}</span><span>${esc(L('شراء', 'Achat'))}</span></button>
+          <button type="button" class="m-qact" data-pquick="agreement"><span class="m-qact-ico">${ICONS.agr}</span><span>${esc(L('اتفاق', 'Accord'))}</span></button>
+        </div>
+      </div>`;
+  }
+
+  // --- 5 Executive Tabs ---
   function renderPulse(root) {
     const snap = STATE.snap;
     const sum = snap.summary || {};
@@ -851,50 +917,89 @@
     const recentSales = (snap.sales || []).slice(0, 5);
     const recentShips = (snap.shipments || []).slice(0, 5);
 
+    const totalSku = Math.max(1, Number(sum.totalSkus) || 0);
+    const healthyPct = Math.round(((sum.healthyCount || 0) / totalSku) * 100);
+    const lowPct = Math.round(((sum.lowCount || 0) / totalSku) * 100);
+    const outPct = Math.max(0, 100 - healthyPct - lowPct);
+
+    const marginPct = Math.max(0, Math.min(100, Number(plM.marginPct) || 0));
+    const rad = 24;
+    const circ = 2 * Math.PI * rad;
+    const dashOff = (circ * (1 - marginPct / 100)).toFixed(1);
+
     root.innerHTML = `
-      <div class="m-card" style="padding:10px 12px;background:linear-gradient(135deg,#0B1730,#162647);color:#FFFFFF;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <strong style="font-size:13px;">${esc(L('عمليات المالك الميدانية السريعة', 'Actions rapides du Patron'))}</strong>
+      <div class="m-hero-card">
+        <div class="m-hero-top">
+          <div style="min-width:0;">
+            <div class="m-hero-lbl">${esc(L('ملخص هذا الشهر · الأداء التنفيذي', 'Performance Exécutive du Mois'))}</div>
+            <div class="m-hero-mainval">${fmtDA(plM.netSales || 0)}</div>
+            <div class="m-hero-sub">
+              ${esc(L('صافي الربح:', 'Bénéfice net :'))} <strong style="color:#4ADE80;">${fmtDA(plM.netProfit || 0)}</strong>
+              &nbsp;·&nbsp; ${esc(L('اليوم:', 'Auj. :'))} <strong>${fmtDA(plT.netSales || 0)}</strong>
+            </div>
+          </div>
+          <div class="m-hero-ring" aria-label="Margin">
+            <svg viewBox="0 0 64 64" width="64" height="64">
+              <circle cx="32" cy="32" r="${rad}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5.5"/>
+              <circle cx="32" cy="32" r="${rad}" fill="none" stroke="#F97316" stroke-width="5.5" stroke-linecap="round"
+                stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOff}" transform="rotate(-90 32 32)"/>
+            </svg>
+            <div class="m-hero-ring-in">
+              <strong class="num">${marginPct}%</strong>
+              <span>${esc(L('الهامش', 'Marge'))}</span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span style="font-size:11.5px;color:#CBD5E1;font-weight:700;">${esc(L('عمليات المالك الميدانية السريعة', 'Actions rapides du Patron'))}</span>
           <button type="button" class="m-btn m-btn-accent m-btn-sm" id="p-new-op">+ ${esc(L('تسجيل عملية', 'Nouvel ordre'))}</button>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="sale">${esc(L('بيع', 'Vente'))}</button>
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="payment">${esc(L('قبض مال', 'Encaiss.'))}</button>
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="purchase">${esc(L('شراء', 'Achat'))}</button>
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="agreement">${esc(L('اتفاق', 'Accord'))}</button>
+        <div class="m-quick-bar">
+          <button type="button" class="m-qact" data-pquick="sale"><span class="m-qact-ico">${ICONS.sale}</span><span>${esc(L('بيع', 'Vente'))}</span></button>
+          <button type="button" class="m-qact" data-pquick="payment"><span class="m-qact-ico">${ICONS.pay}</span><span>${esc(L('قبض مال', 'Encaiss.'))}</span></button>
+          <button type="button" class="m-qact" data-pquick="purchase"><span class="m-qact-ico">${ICONS.pur}</span><span>${esc(L('شراء', 'Achat'))}</span></button>
+          <button type="button" class="m-qact" data-pquick="agreement"><span class="m-qact-ico">${ICONS.agr}</span><span>${esc(L('اتفاق', 'Accord'))}</span></button>
         </div>
       </div>
 
       <div class="m-kpis">
         <div class="m-kpi orange">
-          <span class="m-kpi-lbl">${esc(L('مبيعات اليوم / الشهر', 'Ventes Jour / Mois'))}</span>
+          <div class="m-kpi-head"><span class="m-kpi-lbl">${esc(L('مبيعات اليوم', 'Ventes du jour'))}</span><span class="m-kpi-ico">${ICONS.trend}</span></div>
           <span class="m-kpi-val">${fmtDA(plT.netSales || 0)}</span>
           <span class="m-kpi-sub">${esc(L('الشهر:', 'Mois :'))} <strong>${fmtDA(plM.netSales || 0)}</strong></span>
         </div>
         <div class="m-kpi green">
-          <span class="m-kpi-lbl">${esc(L('صافي الربح (الشهر)', 'Bénéfice net (Mois)'))}</span>
-          <span class="m-kpi-val">${fmtDA(plM.netProfit || 0)}</span>
+          <div class="m-kpi-head"><span class="m-kpi-lbl">${esc(L('صافي الربح', 'Bénéfice net'))}</span><span class="m-kpi-ico">${ICONS.pay}</span></div>
+          <span class="m-kpi-val" style="color:var(--green);">${fmtDA(plM.netProfit || 0)}</span>
           <span class="m-kpi-sub">${esc(L('الهامش:', 'Marge :'))} <strong class="num">${plM.marginPct || 0}%</strong></span>
         </div>
         <div class="m-kpi">
-          <span class="m-kpi-lbl">${esc(L('قيمة المخزن (شراء)', 'Valeur stock (Coût)'))}</span>
+          <div class="m-kpi-head"><span class="m-kpi-lbl">${esc(L('قيمة المخزن', 'Valeur stock'))}</span><span class="m-kpi-ico">${ICONS.pur}</span></div>
           <span class="m-kpi-val">${fmtDA(sum.stockCost || 0)}</span>
           <span class="m-kpi-sub">${esc(L('جملة:', 'Gros :'))} <strong>${fmtDA(sum.stockGros || 0)}</strong></span>
         </div>
         <div class="m-kpi blue">
-          <span class="m-kpi-lbl">${esc(L('الطرود والذمم', 'Colis & Créances'))}</span>
-          <span class="m-kpi-val"><span class="num">${(sum.shpPending || 0) + (sum.shpShipped || 0)}</span> <span style="font-size:12px;font-weight:600;">${esc(L('شحنة نشطة', 'actifs'))}</span></span>
-          <span class="m-kpi-sub">${esc(L('ذمم الزبائن:', 'Créances :'))} <strong>${fmtDA(sum.custDebt || 0)}</strong></span>
+          <div class="m-kpi-head"><span class="m-kpi-lbl">${esc(L('الشحن والذمم', 'Colis & Créances'))}</span><span class="m-kpi-ico">${ICONS.truck}</span></div>
+          <span class="m-kpi-val"><span class="num">${(sum.shpPending || 0) + (sum.shpShipped || 0)}</span> <span style="font-size:11.5px;font-weight:700;color:var(--muted);">${esc(L('شحنة نشطة', 'actives'))}</span></span>
+          <span class="m-kpi-sub">${esc(L('ذمم:', 'Créances :'))} <strong style="color:var(--red);">${fmtDA(sum.custDebt || 0)}</strong></span>
         </div>
       </div>
 
-      <div class="m-card" style="padding:10px 12px;">
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
-          <span><strong class="num">${fmtNum(sum.totalSkus || 0)}</strong> ${esc(L('صنف', 'SKU'))}</span>
-          <span><strong class="num">${fmtNum(sum.totalUnits || 0)}</strong> ${esc(L('قطعة', 'unités'))}</span>
-          <span style="color:var(--red);"><strong class="num">${sum.outCount || 0}</strong> ${esc(L('نفد', 'rupture'))}</span>
-          <span style="color:var(--amber);"><strong class="num">${sum.lowCount || 0}</strong> ${esc(L('منخفض', 'bas'))}</span>
-          <span>${esc(L('قيد التحصيل:', 'COD :'))} <strong>${fmtDA(sum.pendingCod || 0)}</strong></span>
+      <div class="m-card">
+        <div class="m-card-head">
+          <h3 class="m-card-title">${esc(L('صحة المخزن والتوزيع', 'Santé du stock & COD'))}</h3>
+          <span class="m-badge b-navy num">${fmtNum(sum.totalSkus || 0)} ${esc(L('صنف', 'SKU'))} · ${fmtNum(sum.totalUnits || 0)} ${esc(L('وحدة', 'u.'))}</span>
+        </div>
+        <div class="m-health-bar">
+          ${healthyPct > 0 ? `<div class="m-hb-seg" style="width:${healthyPct}%;background:#16A34A;"></div>` : ''}
+          ${lowPct > 0 ? `<div class="m-hb-seg" style="width:${lowPct}%;background:#F59E0B;"></div>` : ''}
+          ${outPct > 0 ? `<div class="m-hb-seg" style="width:${outPct}%;background:#DC2626;"></div>` : ''}
+        </div>
+        <div class="m-health-legend">
+          <span><strong style="color:#15803D;" class="num">${sum.healthyCount || 0}</strong> ${esc(L('متوفر', 'Sain'))}</span>
+          <span><strong style="color:#B45309;" class="num">${sum.lowCount || 0}</strong> ${esc(L('منخفض', 'Bas'))}</span>
+          <span><strong style="color:#DC2626;" class="num">${sum.outCount || 0}</strong> ${esc(L('نفد', 'Rupture'))}</span>
+          <span>${esc(L('COD معلق:', 'COD :'))} <strong>${fmtDA(sum.pendingCod || 0)}</strong></span>
         </div>
       </div>
 
@@ -911,7 +1016,7 @@
                 <span class="m-badge ${p.qty <= 0 ? 'b-red' : 'b-amber'} num">${p.qty} / ${p.min}</span>
               </div>
               <div class="m-item-meta"><span class="num">${esc(p.ref || '')}</span><span>${fmtDA(p.buy)}</span></div>
-            </button>`).join('') : `<div style="color:var(--green);font-weight:600;text-align:center;padding:8px;">${esc(L('المخزون سليم بالكامل', 'Tout le stock est sain'))}</div>`}
+            </button>`).join('') : `<div style="color:var(--green);font-weight:700;text-align:center;padding:8px;">${esc(L('المخزون سليم بالكامل ✓', 'Tout le stock est sain ✓'))}</div>`}
         </div>
       </div>
 
@@ -1028,22 +1133,11 @@
     ];
 
     root.innerHTML = `
-      <div class="m-card" style="padding:10px 12px;background:linear-gradient(135deg,#0B1730,#162647);color:#FFFFFF;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <strong style="font-size:13px;">${esc(L('عمليات المالك الميدانية السريعة', 'Actions rapides du Patron'))}</strong>
-          <button type="button" class="m-btn m-btn-accent m-btn-sm" id="p-new-op">+ ${esc(L('تسجيل عملية', 'Nouvel ordre'))}</button>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="sale">${esc(L('بيع', 'Vente'))}</button>
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="payment">${esc(L('قبض مال', 'Encaiss.'))}</button>
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="purchase">${esc(L('شراء', 'Achat'))}</button>
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="agreement">${esc(L('اتفاق', 'Accord'))}</button>
-        </div>
-      </div>
+      ${renderQuickOpsHeroStrip(true)}
 
       <div class="m-kpis">
-        <div class="m-kpi blue"><span class="m-kpi-lbl">${esc(L('في الانتظار / الطريق', 'En cours'))}</span><span class="m-kpi-val num">${(sum.shpPending || 0) + (sum.shpShipped || 0)}</span></div>
-        <div class="m-kpi orange"><span class="m-kpi-lbl">${esc(L('تحصيل COD نشط', 'COD à encaisser'))}</span><span class="m-kpi-val">${fmtDA(sum.pendingCod || 0)}</span></div>
+        <div class="m-kpi blue"><div class="m-kpi-head"><span class="m-kpi-lbl">${esc(L('في الانتظار / الطريق', 'En cours'))}</span><span class="m-kpi-ico">${ICONS.truck}</span></div><span class="m-kpi-val num">${(sum.shpPending || 0) + (sum.shpShipped || 0)}</span></div>
+        <div class="m-kpi orange"><div class="m-kpi-head"><span class="m-kpi-lbl">${esc(L('تحصيل COD نشط', 'COD à encaisser'))}</span><span class="m-kpi-ico">${ICONS.pay}</span></div><span class="m-kpi-val">${fmtDA(sum.pendingCod || 0)}</span></div>
       </div>
       <div class="m-chips">
         ${chips.map(([k, lbl]) => `<button type="button" class="m-chip ${STATE.shipStatus === k ? 'active' : ''}" data-mshs="${k}">${esc(lbl)}</button>`).join('')}
@@ -1074,6 +1168,11 @@
       b.onclick = () => { STATE.shipStatus = b.dataset.mshs; render(); };
     });
     document.getElementById('msh-wil').onchange = (e) => { STATE.shipWilaya = e.target.value; render(); };
+    const pNewOp = document.getElementById('p-new-op');
+    if (pNewOp && window.QT_MOB_OPS) pNewOp.onclick = () => window.QT_MOB_OPS.openQuickLauncher();
+    root.querySelectorAll('[data-pquick]').forEach((b) => {
+      b.onclick = () => { if (window.QT_MOB_OPS) window.QT_MOB_OPS.openOpComposer(b.dataset.pquick); };
+    });
     bindCommonClicks(root);
   }
 
@@ -1085,29 +1184,18 @@
       : (snap.suppliers || []).filter((s) => !STATE.debtOnlyOpen || s.bal > 0).sort((a, b) => b.bal - a.bal);
 
     root.innerHTML = `
-      <div class="m-card" style="padding:10px 12px;background:linear-gradient(135deg,#0B1730,#162647);color:#FFFFFF;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <strong style="font-size:13px;">${esc(L('عمليات المالك الميدانية السريعة', 'Actions rapides du Patron'))}</strong>
-          <button type="button" class="m-btn m-btn-accent m-btn-sm" id="p-new-op">+ ${esc(L('تسجيل عملية', 'Nouvel ordre'))}</button>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="sale">${esc(L('بيع', 'Vente'))}</button>
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="payment">${esc(L('قبض مال', 'Encaiss.'))}</button>
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="purchase">${esc(L('شراء', 'Achat'))}</button>
-          <button type="button" class="m-btn m-btn-sec m-btn-sm" style="padding:5px 4px;font-size:11px;" data-pquick="agreement">${esc(L('اتفاق', 'Accord'))}</button>
-        </div>
-      </div>
+      ${renderQuickOpsHeroStrip(true)}
 
       <div class="m-kpis">
-        <div class="m-kpi red"><span class="m-kpi-lbl">${esc(L('ديون عند الزبائن', 'Créances clients'))}</span><span class="m-kpi-val">${fmtDA(sum.custDebt || 0)}</span></div>
-        <div class="m-kpi"><span class="m-kpi-lbl">${esc(L('مستحقات للموردين', 'Dettes fournisseurs'))}</span><span class="m-kpi-val">${fmtDA(sum.supDebt || 0)}</span></div>
+        <div class="m-kpi red"><div class="m-kpi-head"><span class="m-kpi-lbl">${esc(L('ديون عند الزبائن', 'Créances clients'))}</span><span class="m-kpi-ico">${ICONS.wallet}</span></div><span class="m-kpi-val" style="color:var(--red);">${fmtDA(sum.custDebt || 0)}</span></div>
+        <div class="m-kpi"><div class="m-kpi-head"><span class="m-kpi-lbl">${esc(L('مستحقات للموردين', 'Dettes fournisseurs'))}</span><span class="m-kpi-ico">${ICONS.pur}</span></div><span class="m-kpi-val">${fmtDA(sum.supDebt || 0)}</span></div>
       </div>
       <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
         <div class="m-chips">
           <button type="button" class="m-chip ${STATE.debtMode === 'cust' ? 'active' : ''}" id="md-cust">${esc(L('الزبائن والتجار', 'Clients & Gros'))}</button>
           <button type="button" class="m-chip ${STATE.debtMode === 'sup' ? 'active' : ''}" id="md-sup">${esc(L('الموردون', 'Fournisseurs'))}</button>
         </div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer;">
           <input type="checkbox" id="md-open" ${STATE.debtOnlyOpen ? 'checked' : ''}>
           <span>${esc(L('أصحاب الرصيد فقط', 'Soldes > 0'))}</span>
         </label>
@@ -1115,18 +1203,28 @@
       <div class="m-list">
         ${list.length ? list.map((row) => STATE.debtMode === 'cust' ? `
           <button type="button" class="m-item" data-mcust="${esc(row.id)}">
-            <div class="m-item-top">
-              <span class="m-item-title">${esc(dn(row.name))}</span>
-              <strong style="color:${row.bal > 0 ? 'var(--red)' : 'var(--green)'};">${fmtDA(row.bal)}</strong>
+            <div class="m-ent-row">
+              <div class="m-avatar ${row.type === 'gros' ? 'is-gros' : (row.type === 'mech' ? 'is-mech' : '')}">${esc(initialsOf(row.name, 'CL'))}</div>
+              <div style="min-width:0;flex:1;display:grid;gap:3px;">
+                <div class="m-item-top">
+                  <span class="m-item-title">${esc(dn(row.name))}</span>
+                  <strong style="color:${row.bal > 0 ? 'var(--red)' : 'var(--green)'};">${fmtDA(row.bal)}</strong>
+                </div>
+                <div class="m-item-meta"><span>${esc(dn(wilayaLabel(row.wilaya)))}</span><span class="num">${esc(row.phone || '—')}</span></div>
+              </div>
             </div>
-            <div class="m-item-meta"><span>${esc(dn(wilayaLabel(row.wilaya)))}</span><span class="num">${esc(row.phone || '—')}</span></div>
           </button>` : `
           <button type="button" class="m-item" data-msup="${esc(row.id)}">
-            <div class="m-item-top">
-              <span class="m-item-title">${esc(dn(row.name))}</span>
-              <strong style="color:${row.bal > 0 ? 'var(--red)' : 'var(--green)'};">${fmtDA(row.bal)}</strong>
+            <div class="m-ent-row">
+              <div class="m-avatar is-sup">${esc(initialsOf(row.name, 'FR'))}</div>
+              <div style="min-width:0;flex:1;display:grid;gap:3px;">
+                <div class="m-item-top">
+                  <span class="m-item-title">${esc(dn(row.name))}</span>
+                  <strong style="color:${row.bal > 0 ? 'var(--red)' : 'var(--green)'};">${fmtDA(row.bal)}</strong>
+                </div>
+                <div class="m-item-meta"><span class="num">${esc(row.phone || '—')}</span><span>${esc(L('مشتريات:', 'Achats :'))} ${fmtDA(row.tot)}</span></div>
+              </div>
             </div>
-            <div class="m-item-meta"><span class="num">${esc(row.phone || '—')}</span><span>${esc(L('مشتريات:', 'Achats :'))} ${fmtDA(row.tot)}</span></div>
           </button>`).join('') : `<div class="m-card" style="text-align:center;color:var(--muted);">${esc(L('لا توجد ذمم في هذه القائمة', 'Aucun compte dans cette liste'))}</div>`}
       </div>
     `;
@@ -1134,6 +1232,11 @@
     document.getElementById('md-cust').onclick = () => { STATE.debtMode = 'cust'; render(); };
     document.getElementById('md-sup').onclick = () => { STATE.debtMode = 'sup'; render(); };
     document.getElementById('md-open').onchange = (e) => { STATE.debtOnlyOpen = e.target.checked; render(); };
+    const pNewOp = document.getElementById('p-new-op');
+    if (pNewOp && window.QT_MOB_OPS) pNewOp.onclick = () => window.QT_MOB_OPS.openQuickLauncher();
+    root.querySelectorAll('[data-pquick]').forEach((b) => {
+      b.onclick = () => { if (window.QT_MOB_OPS) window.QT_MOB_OPS.openOpComposer(b.dataset.pquick); };
+    });
     bindCommonClicks(root);
   }
 
@@ -1336,6 +1439,8 @@
     fmtDA,
     fmtDAText,
     fmtDT,
+    initialsOf,
+    ICONS,
     toast,
     wilayaLabel,
     carrierLabel,

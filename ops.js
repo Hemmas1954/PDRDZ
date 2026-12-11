@@ -8,15 +8,42 @@
   const OP_UI = { filter: 'all', pushing: false };
 
   const KIND_META = {
-    sale: { ico: '\u{1F6D2}', cls: 'b-orange', ar: 'بيع / فاتورة', fr: 'Vente / Facture' },
-    payment: { ico: '\u{1F4B5}', cls: 'b-green', ar: 'قبض مال', fr: 'Encaissement' },
-    purchase: { ico: '\u{1F4E6}', cls: 'b-blue', ar: 'شراء / تزويد', fr: 'Achat / Entrée' },
-    sup_pay: { ico: '\u{1F3ED}', cls: 'b-navy', ar: 'دفع لمورد', fr: 'Paiement fourn.' },
-    return: { ico: '\u21A9\uFE0F', cls: 'b-red', ar: 'إرجاع سلعة', fr: 'Retour client' },
-    agreement: { ico: '\u{1F91D}', cls: 'b-amber', ar: 'اتفاق / مهمة', fr: 'Accord / Tâche' },
-    customer: { ico: '\u{1F464}', cls: 'b-navy', ar: 'زبون جديد', fr: 'Nouveau client' },
-    demand: { ico: '\u{1F50D}', cls: 'b-amber', ar: 'طلب قطعة ناقصة', fr: 'Demande pièce' },
-    expense: { ico: '\u{1F4B8}', cls: 'b-red', ar: 'مصروف ميداني', fr: 'Dépense' }
+    sale: {
+      ico: '\u{1F6D2}', bg: '#FFF7ED', fg: '#EA580C', cls: 'b-orange', ar: 'بيع / فاتورة', fr: 'Vente / Facture',
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>'
+    },
+    payment: {
+      ico: '\u{1F4B5}', bg: '#F0FDF4', fg: '#15803D', cls: 'b-green', ar: 'قبض مال', fr: 'Encaissement',
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>'
+    },
+    purchase: {
+      ico: '\u{1F4E6}', bg: '#EFF6FF', fg: '#1D4ED8', cls: 'b-blue', ar: 'شراء / تزويد', fr: 'Achat / Entrée',
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>'
+    },
+    sup_pay: {
+      ico: '\u{1F3ED}', bg: '#EEF2FF', fg: '#3730A3', cls: 'b-navy', ar: 'دفع لمورد', fr: 'Paiement fourn.',
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>'
+    },
+    return: {
+      ico: '\u21A9\uFE0F', bg: '#FEF2F2', fg: '#DC2626', cls: 'b-red', ar: 'إرجاع سلعة', fr: 'Retour client',
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>'
+    },
+    agreement: {
+      ico: '\u{1F91D}', bg: '#FFFBEB', fg: '#B45309', cls: 'b-amber', ar: 'اتفاق / مهمة', fr: 'Accord / Tâche',
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>'
+    },
+    customer: {
+      ico: '\u{1F464}', bg: '#F1F5F9', fg: '#0B1730', cls: 'b-navy', ar: 'زبون جديد', fr: 'Nouveau client',
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>'
+    },
+    demand: {
+      ico: '\u{1F50D}', bg: '#FFFBEB', fg: '#B45309', cls: 'b-amber', ar: 'طلب قطعة ناقصة', fr: 'Demande pièce',
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+    },
+    expense: {
+      ico: '\u{1F4B8}', bg: '#FFF1F2', fg: '#E11D48', cls: 'b-red', ar: 'مصروف ميداني', fr: 'Dépense',
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 10h8"/><path d="M8 14h5"/></svg>'
+    }
   };
 
   function genOpId() {
@@ -69,7 +96,7 @@
   }
 
   function buildOpSummaryLine(op) {
-    const { L, fmtDAText, dn, wilayaLabel } = c();
+    const { L, dn, wilayaLabel } = c();
     if (op.kind === 'sale') {
       const cnt = (op.items || []).reduce((a, i) => a + (Number(i.qty) || 1), 0);
       const who = op.customerName ? dn(op.customerName) : L('زبون عادي', 'Comptant');
@@ -237,7 +264,7 @@
     const { L, esc, openSheet } = c();
     const order = ['sale', 'payment', 'purchase', 'sup_pay', 'return', 'agreement', 'customer', 'demand', 'expense'];
     openSheet(L('تسجيل عملية ميدانية جديدة', 'Nouvelle opération du Patron'), `
-      <div style="font-size:12.5px;color:var(--muted);">
+      <div style="font-size:12.5px;color:var(--muted);line-height:1.55;">
         ${esc(L('سجّل أي عملية بيع، قبض مال، شراء، إرجاع أو اتفاق مع الزبائن — ستظهر فوراً للمسير في البرنامج للاعتماد أو التعديل.', 'Enregistrez une vente, encaissement, achat, retour ou accord client — envoyé de façon chiffrée au logiciel PC pour validation.'))}
       </div>
       <div class="m-op-grid">
@@ -245,7 +272,7 @@
           const m = KIND_META[k];
           return `
             <button type="button" class="m-op-tile" data-qkind="${k}">
-              <span style="font-size:22px;line-height:1;">${m.ico}</span>
+              <span class="m-op-tile-ico" style="background:${m.bg};color:${m.fg};">${m.svg}</span>
               <span>${esc(L(m.ar, m.fr))}</span>
             </button>`;
         }).join('')}
@@ -258,7 +285,7 @@
   }
 
   function openOpComposer(kind, prefill = {}, existingOp = null) {
-    const { STATE, L, esc, arFold, dn, fmtNum, fmtDA, fmtDAText, wilayaLabel, carrierLabel, toast, openSheet, closeSheet, syncHeaderChrome, render } = c();
+    const { STATE, L, esc, arFold, dn, fmtDA, initialsOf, wilayaLabel, carrierLabel, toast, openSheet, closeSheet, syncHeaderChrome, render } = c();
     const snap = STATE.snap || {};
     const m = KIND_META[kind] || KIND_META.agreement;
     const isEdit = Boolean(existingOp);
@@ -320,6 +347,81 @@
     }
 
     const isCartKind = kind === 'sale' || kind === 'purchase' || kind === 'return';
+    const pickerState = { mode: '', query: '' };
+
+    const renderEntityOptions = (kindKey) => {
+      const entities = kindKey === 'sup' ? sups : custs;
+      const selectedId = kindKey === 'sup' ? draft.supplierId : draft.customerId;
+      const freeLabel = kindKey === 'sup'
+        ? L('-- مورد غير مسجل / كتابة الاسم --', '-- Saisie libre --')
+        : L('-- زبون عادي / كتابة اسم جديد --', '-- Comptant / Saisie libre --');
+      const fq = arFold(pickerState.query.trim());
+      const filtered = entities.filter((ent) => {
+        if (!fq) return true;
+        const hay = arFold(`${ent.name || ''} ${ent.phone || ''} ${ent.wilaya ? wilayaLabel(ent.wilaya) : ''}`);
+        return hay.includes(fq);
+      });
+      return `
+        <button type="button" class="m-picker-opt ${!selectedId ? 'selected' : ''}" data-pick-ent="${kindKey}" data-eid="">
+          <span style="display:flex;align-items:center;gap:9px;min-width:0;">
+            <span class="m-avatar" style="width:30px;height:30px;font-size:12px;">+</span>
+            <strong style="font-size:12.5px;color:var(--navy);">${esc(freeLabel)}</strong>
+          </span>
+        </button>
+        ${filtered.slice(0, 60).map((ent) => {
+          const bal = Number(ent.bal) || 0;
+          const avCls = kindKey === 'sup' ? 'is-sup' : (ent.type === 'mech' ? 'is-mech' : (ent.type === 'gros' ? 'is-gros' : ''));
+          return `
+            <button type="button" class="m-picker-opt ${selectedId === ent.id ? 'selected' : ''}" data-pick-ent="${kindKey}" data-eid="${esc(ent.id)}">
+              <span style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+                <span class="m-avatar ${avCls}" style="width:32px;height:32px;font-size:11px;">${esc(initialsOf(ent.name))}</span>
+                <span style="display:grid;min-width:0;">
+                  <strong style="font-size:12.8px;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(dn(ent.name))}</strong>
+                  <span style="font-size:11px;color:var(--muted);">${esc([ent.wilaya ? wilayaLabel(ent.wilaya) : '', ent.phone || ''].filter(Boolean).join(' · ') || '—')}</span>
+                </span>
+              </span>
+              ${bal !== 0 ? `<span class="m-badge ${bal > 0 ? 'b-red' : 'b-green'}">${fmtDA(bal)}</span>` : `<span style="font-size:11px;color:var(--muted);">0</span>`}
+            </button>`;
+        }).join('')}
+        ${!filtered.length ? `<div style="text-align:center;padding:12px;font-size:12px;color:var(--muted);">${esc(L('لا توجد نتائج مطابقة', 'Aucun résultat correspondant'))}</div>` : ''}
+      `;
+    };
+
+    const renderEntityPicker = ({ kindKey, selectedObj, label, freeLabel, balanceLabel }) => {
+      const isOpen = pickerState.mode === kindKey;
+      const selectedName = selectedObj ? dn(selectedObj.name) : freeLabel;
+      const selectedAvatarCls = selectedObj
+        ? (kindKey === 'sup' ? 'is-sup' : (selectedObj.type === 'mech' ? 'is-mech' : (selectedObj.type === 'gros' ? 'is-gros' : '')))
+        : '';
+      return `
+        <div class="m-field">
+          <label>${esc(label)}</label>
+          <button type="button" class="m-picker-btn ${isOpen ? 'open' : ''}" data-open-pick="${kindKey}">
+            <span style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+              <span class="m-avatar ${selectedAvatarCls}" style="width:32px;height:32px;border-radius:10px;font-size:11.5px;">${selectedObj ? esc(initialsOf(selectedObj.name)) : '+'}</span>
+              <span style="display:grid;min-width:0;">
+                <strong style="font-size:13px;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(selectedName)}</strong>
+                ${selectedObj && selectedObj.wilaya ? `<span style="font-size:11px;color:var(--muted);">${esc(wilayaLabel(selectedObj.wilaya))}</span>` : ''}
+              </span>
+            </span>
+            <span style="display:flex;align-items:center;gap:7px;flex-shrink:0;">
+              ${selectedObj && Number(selectedObj.bal) !== 0 ? `<span class="m-badge ${Number(selectedObj.bal) > 0 ? 'b-red' : 'b-green'}">${fmtDA(selectedObj.bal)}</span>` : ''}
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="${isOpen ? '18 15 12 9 6 15' : '6 9 12 15 18 9'}"/></svg>
+            </span>
+          </button>
+          ${selectedObj ? `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.8px;font-weight:700;padding:4px 2px 0;color:${selectedObj.bal > 0 ? 'var(--red)' : 'var(--green)'};">
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span>${esc(balanceLabel)}</span>${fmtDA(selectedObj.bal)}</span>
+              ${selectedObj.wilaya ? `<span style="color:var(--muted);font-weight:600;">${esc(wilayaLabel(selectedObj.wilaya))}</span>` : ''}
+            </div>` : ''}
+          ${isOpen ? `
+            <div class="m-picker-panel">
+              <input class="m-inp" id="mop-pick-q" value="${esc(pickerState.query)}" placeholder="${esc(L('ابحث بالاسم، الهاتف أو الولاية...', 'Rechercher par nom, tél ou wilaya...'))}" style="min-height:38px;">
+              <div class="m-picker-list" id="mop-pick-list">${renderEntityOptions(kindKey)}</div>
+            </div>` : ''}
+        </div>
+      `;
+    };
 
     const buildBody = () => {
       const custHintObj = custs.find((x) => x.id === draft.customerId);
@@ -328,14 +430,13 @@
       return `
         <div style="display:grid;gap:10px;">
           ${(kind === 'sale' || kind === 'payment' || kind === 'return' || kind === 'agreement' || kind === 'demand') ? `
-            <div class="m-field">
-              <label>${esc(L('الزبون / التاجر', 'Client / Revendeur'))}</label>
-              <select class="m-sel" id="mop-cid">
-                <option value="">${esc(L('-- زبون عادي / كتابة اسم جديد --', '-- Comptant / Saisie libre --'))}</option>
-                ${custs.map((cu) => `<option value="${esc(cu.id)}" ${draft.customerId === cu.id ? 'selected' : ''}>${esc(dn(cu.name))}${cu.bal > 0 ? ` (${fmtDAText(cu.bal)})` : ''}</option>`).join('')}
-              </select>
-              ${custHintObj ? `<div style="font-size:11.5px;color:${custHintObj.bal > 0 ? 'var(--red)' : 'var(--green)'};font-weight:700;">${esc(L('الرصيد الحالي:', 'Solde actuel :'))} <span class="num">${fmtDAText(custHintObj.bal)}</span>${custHintObj.wilaya ? ` · ${esc(wilayaLabel(custHintObj.wilaya))}` : ''}</div>` : ''}
-            </div>
+            ${renderEntityPicker({
+              kindKey: 'cust',
+              selectedObj: custHintObj,
+              label: L('الزبون / التاجر', 'Client / Revendeur'),
+              freeLabel: L('-- زبون عادي / كتابة اسم جديد --', '-- Comptant / Saisie libre --'),
+              balanceLabel: L('الرصيد الحالي:', 'Solde actuel :')
+            })}
             ${!draft.customerId ? `
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                 <input class="m-inp" id="mop-cname" value="${esc(draft.customerName || '')}" placeholder="${esc(L('اسم الزبون (اختياري)...', 'Nom du client...'))}">
@@ -344,14 +445,13 @@
           ` : ''}
 
           ${(kind === 'purchase' || kind === 'sup_pay') ? `
-            <div class="m-field">
-              <label>${esc(L('المورد', 'Fournisseur'))}</label>
-              <select class="m-sel" id="mop-sid">
-                <option value="">${esc(L('-- مورد غير مسجل / كتابة الاسم --', '-- Saisie libre --'))}</option>
-                ${sups.map((sp) => `<option value="${esc(sp.id)}" ${draft.supplierId === sp.id ? 'selected' : ''}>${esc(dn(sp.name))}${sp.bal > 0 ? ` (${fmtDAText(sp.bal)})` : ''}</option>`).join('')}
-              </select>
-              ${supHintObj ? `<div style="font-size:11.5px;color:${supHintObj.bal > 0 ? 'var(--red)' : 'var(--green)'};font-weight:700;">${esc(L('المستحق للمورد:', 'Reste dû :'))} <span class="num">${fmtDAText(supHintObj.bal)}</span></div>` : ''}
-            </div>
+            ${renderEntityPicker({
+              kindKey: 'sup',
+              selectedObj: supHintObj,
+              label: L('المورد', 'Fournisseur'),
+              freeLabel: L('-- مورد غير مسجل / كتابة الاسم --', '-- Saisie libre --'),
+              balanceLabel: L('المستحق للمورد:', 'Reste dû :')
+            })}
             ${!draft.supplierId ? `
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                 <input class="m-inp" id="mop-sname" value="${esc(draft.supplierName || '')}" placeholder="${esc(L('اسم المورد...', 'Nom fournisseur...'))}">
@@ -446,7 +546,7 @@
                     <div style="display:grid;grid-template-columns:76px 1fr auto;gap:6px;align-items:center;">
                       <input type="number" min="1" class="m-inp num" style="min-height:34px;padding:4px 8px;" data-mqty="${idx}" value="${it.qty}">
                       <input type="number" min="0" class="m-inp num" style="min-height:34px;padding:4px 8px;" data-mprc="${idx}" value="${kind === 'purchase' ? it.buy : it.price}">
-                      <strong class="num" style="font-size:12.5px;">${fmtDAText((kind === 'purchase' ? Number(it.buy) : Number(it.price)) * Number(it.qty))}</strong>
+                      <strong style="font-size:12.5px;">${fmtDA((kind === 'purchase' ? Number(it.buy) : Number(it.price)) * Number(it.qty))}</strong>
                     </div>
                   </div>`).join('') : `<div style="text-align:center;font-size:12px;color:var(--muted);padding:6px;">${esc(L('ابحث أعلاه أو أضف قطعة يدوية', 'Recherchez ci-dessus ou ajoutez un article'))}</div>`}
               </div>
@@ -507,7 +607,7 @@
             <div class="m-field"><label>${esc(L('سبب الإرجاع', 'Motif du retour'))}</label><input class="m-inp" id="mop-reason" value="${esc(draft.reason || '')}" placeholder="${esc(L('خطأ مرجع، عطل...', 'Erreur réf., défaut...'))}"></div>
           ` : ''}
 
-          ${isCartKind ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:var(--navy);color:#FFFFFF;"><span>${esc(L('الإجمالي النهائي:', 'Total opération :'))}</span><strong class="num" style="font-size:15px;">${fmtDAText(calcOpAmount(draft))}</strong></div>` : ''}
+          ${isCartKind ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:12px;background:var(--navy);color:#FFFFFF;"><span>${esc(L('الإجمالي النهائي:', 'Total opération :'))}</span><strong style="font-size:15.5px;">${fmtDA(calcOpAmount(draft))}</strong></div>` : ''}
 
           <div class="m-field">
             <label>${esc(L('ملاحظات / تفاصيل إضافية للمسير', 'Notes / Instructions pour le gérant'))}</label>
@@ -525,11 +625,10 @@
         if (el) el.oninput = el.onchange = (e) => fn(e.target);
       };
 
-      const cidEl = document.getElementById('mop-cid');
-      if (cidEl) {
-        cidEl.onchange = () => {
-          draft.customerId = cidEl.value;
-          const cu = custs.find((x) => x.id === cidEl.value);
+      const applyEntitySelection = (kindKey, id) => {
+        if (kindKey === 'cust') {
+          draft.customerId = id;
+          const cu = custs.find((x) => x.id === id);
           if (cu) {
             draft.customerName = cu.name;
             draft.customerPhone = cu.phone || '';
@@ -540,19 +639,49 @@
             draft.customerName = '';
             draft.customerPhone = '';
           }
-          redrawSheet();
-        };
-      }
-      const sidEl = document.getElementById('mop-sid');
-      if (sidEl) {
-        sidEl.onchange = () => {
-          draft.supplierId = sidEl.value;
-          const sp = sups.find((x) => x.id === sidEl.value);
+        } else {
+          draft.supplierId = id;
+          const sp = sups.find((x) => x.id === id);
           if (sp) { draft.supplierName = sp.name; draft.supplierPhone = sp.phone || ''; }
           else { draft.supplierName = ''; draft.supplierPhone = ''; }
+        }
+        pickerState.mode = '';
+        pickerState.query = '';
+        redrawSheet();
+      };
+
+      const bindPickerListClicks = () => {
+        const listEl = document.getElementById('mop-pick-list');
+        if (!listEl) return;
+        listEl.querySelectorAll('[data-pick-ent]').forEach((optBtn) => {
+          optBtn.onclick = () => applyEntitySelection(optBtn.dataset.pickEnt, optBtn.dataset.eid || '');
+        });
+      };
+
+      document.querySelectorAll('[data-open-pick]').forEach((btn) => {
+        btn.onclick = () => {
+          const target = btn.dataset.openPick;
+          pickerState.mode = pickerState.mode === target ? '' : target;
+          pickerState.query = '';
           redrawSheet();
+          if (pickerState.mode) {
+            setTimeout(() => document.getElementById('mop-pick-q')?.focus(), 30);
+          }
+        };
+      });
+
+      const pickQEl = document.getElementById('mop-pick-q');
+      if (pickQEl) {
+        pickQEl.oninput = () => {
+          pickerState.query = pickQEl.value;
+          const listEl = document.getElementById('mop-pick-list');
+          if (listEl) {
+            listEl.innerHTML = renderEntityOptions(pickerState.mode);
+            bindPickerListClicks();
+          }
         };
       }
+      bindPickerListClicks();
 
       bindVal('mop-cname', (t) => { draft.customerName = t.value; });
       bindVal('mop-cphone', (t) => { draft.customerPhone = t.value; });
@@ -701,7 +830,7 @@
     };
 
     const redrawSheet = () => {
-      openSheet(`${m.ico} ${L(m.ar, m.fr)}`, buildBody(), bind);
+      openSheet(L(m.ar, m.fr), buildBody(), bind);
     };
     redrawSheet();
   }
@@ -740,8 +869,20 @@
 
     root.innerHTML = `
       <div class="m-kpis">
-        <div class="m-kpi orange"><span class="m-kpi-lbl">${esc(L('بانتظار اعتماد المحل', 'En attente PC'))}</span><span class="m-kpi-val num">${pendingN}</span></div>
-        <div class="m-kpi green"><span class="m-kpi-lbl">${esc(L('تم اعتمادها ✓', 'Validées ✓'))}</span><span class="m-kpi-val num">${approvedN}</span></div>
+        <div class="m-kpi orange">
+          <div class="m-kpi-head">
+            <span class="m-kpi-lbl">${esc(L('بانتظار اعتماد المحل', 'En attente PC'))}</span>
+            <span class="m-kpi-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+          </div>
+          <span class="m-kpi-val num">${pendingN}</span>
+        </div>
+        <div class="m-kpi green">
+          <div class="m-kpi-head">
+            <span class="m-kpi-lbl">${esc(L('تم اعتمادها', 'Validées PC'))}</span>
+            <span class="m-kpi-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+          </div>
+          <span class="m-kpi-val num">${approvedN}</span>
+        </div>
       </div>
 
       <div class="m-card" style="padding:10px 12px;">
@@ -762,8 +903,11 @@
           const amt = calcOpAmount(op);
           return `
             <button type="button" class="m-item" data-mopv="${esc(op.id)}">
-              <div class="m-item-top">
-                <span class="m-item-title">${meta.ico} ${esc(L(meta.ar, meta.fr))}</span>
+              <div class="m-item-top" style="align-items:center;">
+                <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+                  <span style="width:28px;height:28px;border-radius:9px;background:${meta.bg};color:${meta.fg};display:grid;place-items:center;flex-shrink:0;">${meta.svg}</span>
+                  <span class="m-item-title">${esc(L(meta.ar, meta.fr))}</span>
+                </span>
                 ${stBadge(op)}
               </div>
               <div style="font-size:12.5px;color:var(--text);font-weight:600;">${esc(buildOpSummaryLine(op))}</div>
@@ -792,7 +936,7 @@
         if (!op) return;
         const meta = KIND_META[op.kind] || KIND_META.agreement;
         const canEdit = (op.pcStatus || 'pending') === 'pending';
-        openSheet(`${meta.ico} ${L(meta.ar, meta.fr)}`, `
+        openSheet(L(meta.ar, meta.fr), `
           <div class="m-kv">
             <div class="m-kv-row"><span>${esc(L('الحالة', 'Statut'))}</span>${stBadge(op)}</div>
             <div class="m-kv-row"><span>${esc(L('التفاصيل', 'Détails'))}</span><strong>${esc(buildOpSummaryLine(op))}</strong></div>
